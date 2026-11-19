@@ -1,2 +1,1 @@
-// Export layout wrappers
-export {};
+export { default as DashboardLayout } from './DashboardLayout';

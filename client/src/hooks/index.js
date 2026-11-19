@@ -1,2 +1,1 @@
-// Custom React hooks
-export {};
+export { default as useToast } from './useToast';

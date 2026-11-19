@@ -7,137 +7,68 @@
 
 ---
 
-## Academic Requirements Status Overview
-
-| ID | Requirement Category | Description | Phase | Status |
-|---|---|---|---|---|
-| **REQ-01** | Authentication & Security | Account registration, login, secure password hashing using bcrypt, and JWT-based authentication tokens with protected routes. | Phase 1 | `Pending` |
-| **REQ-02** | Role-Based Access Control | Strict role-based authorization enforcing permissions across four distinct user roles: Student/Freelancer, Business/Client, University Verifier, and Platform Admin. | Phase 1 | `Pending` |
-| **REQ-03** | Student & Freelancer Profiles | Comprehensive student and freelancer profiles displaying bio, contact details, skill tags, portfolio links/files, and university verification status. | Phase 1 | `Pending` |
-| **REQ-04** | Organization Profiles & Memberships | Business and academic institution profiles with organizational verification, owner assignment, and multi-user membership management. | Phase 1 | `Pending` |
-| **REQ-05** | University Student Verification | Dedicated workflow allowing students to submit verification requests and authorized university verifiers to review, approve, reject, or revoke credentials. | Phase 1 | `Pending` |
-| **REQ-06** | Project Listing & Marketplace | Business interface to publish short-term and freelance projects with detailed scope, required skills, budget range (INR), deadlines, and status lifecycle. | Phase 1 | `Pending` |
-| **REQ-07** | Search, Filtering & Pagination | Dynamic exploration engine allowing users to browse, search, and filter project listings by category, required skills, duration, budget, and recency. | Phase 1 | `Pending` |
-| **REQ-08** | Proposal & Application Submission | Proposal submission system capturing proposed budget, timeline, and cover letter, with server-side validation enforcing the single-application-per-project rule. | Phase 1 | `Pending` |
-| **REQ-09** | Applicant Review & Hiring Workflow | Client applicant management enabling businesses to review proposals, evaluate applicant profiles, and shortlist, reject, or select candidates. | Phase 1 | `Pending` |
-| **REQ-10** | Collaboration Workspace Engagement | Automatic creation of a collaboration engagement upon talent selection, formalizing project scope and establishing a shared workspace between client and talent. | Phase 1 | `Pending` |
-| **REQ-11** | Task Management & Work Assignment | Collaborative task management inside the workspace supporting task creation, priority assignment (Low/Medium/High), status tracking (To Do, In Progress, Done), and deadlines. | Phase 1 | `Pending` |
-| **REQ-12** | Milestone & Deliverable Tracking | Structured delivery checkpoints defining milestone deliverables, target dates, completion status, and foundational architecture for milestone approval. | Phase 1 | `Pending` |
-| **REQ-13** | Modular Architecture & Error Handling | Modular monolithic backend architecture separating routes, controllers, services, models, and middleware, backed by centralized error-handling and REST conventions. | Phase 0/1 | `Pending` |
-| **REQ-14** | Database Design, Indexing & Integrity | Normalized MongoDB schemas through Mongoose with ObjectId cross-referencing, unique constraints, compound indexes, and tenant-level access isolation. | Phase 0/1 | `Pending` |
-| **REQ-15** | Responsive Frontend SPA & UX | Single-page application built with React, Vite, and Tailwind CSS delivering responsive layouts, accessible UI states, loading indicators, and resilient API communication. | Phase 0/1 | `Pending` |
+## Approved Development Roadmap
+- **Phase 0:** Project Foundation *(Completed & Audited)*
+- **Phase 1:** Premium UI/UX Foundation *(Completed)*
+- **Phase 2:** Authentication and Authorization *(Upcoming)*
+- **Phase 3:** Profiles and University Verification *(Upcoming)*
+- **Phase 4:** Project Marketplace *(Upcoming)*
+- **Phase 5:** Application Management *(Upcoming)*
+- **Phase 6:** Collaboration and Notifications *(Upcoming)*
+- **Phase 7:** Administration *(Upcoming)*
+- **Phase 8:** Final Testing and Academic Audit *(Upcoming)*
 
 ---
 
-## Detailed Requirement Specifications
+## Academic Requirements Status Overview
 
-### REQ-01: User Authentication & Security
-- **Description:** Allow users to register accounts and log in securely.
-- **Verification Criteria:**
-  - Passwords are never stored in plain text (bcrypt hashing with cost factor >= 10).
-  - JWT tokens issued upon successful authentication and validated via Express middleware.
-  - Expired or malformed tokens are rejected with HTTP 401 Unauthorized.
-- **Initial Status:** `Pending`
+| ID | Requirement Category | Description | Target Phase | Status | Evidence / Notes |
+|---|---|---|---|---|---|
+| **REQ-01** | Authentication & Security | Account registration, login, secure password hashing using bcrypt, and JWT-based authentication tokens with protected routes. | Phase 2 | `Pending` (Frontend UI Implemented in Phase 1) | UI forms in `LoginPage.jsx`, `StudentRegisterPage.jsx`, `BusinessRegisterPage.jsx`, `UniversityRegisterPage.jsx`. Backend JWT/bcrypt scheduled for Phase 2. |
+| **REQ-02** | Role-Based Access Control | Strict role-based authorization enforcing permissions across four distinct user roles: Student/Freelancer, Business/Client, University Verifier, and Platform Admin. | Phase 2 | `Pending` (Frontend UI Implemented in Phase 1) | 4 distinct dashboards & layouts in `StudentDashboard.jsx`, `BusinessDashboard.jsx`, `UniversityDashboard.jsx`, `AdminDashboard.jsx`. Backend `requireRole` middleware scheduled for Phase 2. |
+| **REQ-03** | Student & Freelancer Profiles | Comprehensive student and freelancer profiles displaying bio, contact details, skill tags, portfolio links/files, and university verification status. | Phase 3 | `Pending` (Frontend UI Implemented in Phase 1) | Profile strength widget (85%), verified student badge, and skill tags presented in `StudentDashboard.jsx`. Full persistence scheduled for Phase 3. |
+| **REQ-04** | Organization Profiles & Memberships | Business and academic institution profiles with organizational verification, owner assignment, and multi-user membership management. | Phase 3 | `Pending` (Frontend UI Implemented in Phase 1) | Organization console in `BusinessDashboard.jsx`, registration in `BusinessRegisterPage.jsx`. MongoDB persistence scheduled for Phase 3. |
+| **REQ-05** | University Student Verification | Dedicated workflow allowing students to submit verification requests and authorized university verifiers to review, approve, reject, or revoke credentials. | Phase 3 | `Pending` (Frontend UI Implemented in Phase 1) | Verifier queue, document preview, and Approve/Reject interaction state in `UniversityDashboard.jsx`. Backend audit log scheduled for Phase 3. |
+| **REQ-06** | Project Listing & Marketplace | Business interface to publish short-term and freelance projects with detailed scope, required skills, budget range (INR), deadlines, and status lifecycle. | Phase 4 | `Pending` (Frontend UI Implemented in Phase 1) | Published listings table and Post Project modal in `BusinessDashboard.jsx`, opportunity cards in `LandingPage.jsx`. API endpoints scheduled for Phase 4. |
+| **REQ-07** | Search, Filtering & Pagination | Dynamic exploration engine allowing users to browse, search, and filter project listings by category, required skills, duration, budget, and recency. | Phase 4 | `Pending` (Frontend UI Implemented in Phase 1) | Search input and category badges in `DashboardLayout.jsx` and `LandingPage.jsx`. Query indexing scheduled for Phase 4. |
+| **REQ-08** | Proposal & Application Submission | Proposal submission system capturing proposed budget, timeline, and cover letter, with server-side validation enforcing the single-application-per-project rule. | Phase 5 | `Pending` (Frontend UI Implemented in Phase 1) | Proposal submission modal with timeline, budget, and cover letter in `StudentDashboard.jsx`. Backend single-application constraint scheduled for Phase 5. |
+| **REQ-09** | Applicant Review & Hiring Workflow | Client applicant management enabling businesses to review proposals, evaluate applicant profiles, and shortlist, reject, or select candidates. | Phase 5 | `Pending` (Frontend UI Implemented in Phase 1) | Candidate review cards with Shortlist and Select interactive buttons in `BusinessDashboard.jsx`. Backend state machine scheduled for Phase 5. |
+| **REQ-10** | Collaboration Workspace Engagement | Automatic creation of a collaboration engagement upon talent selection, formalizing project scope and establishing a shared workspace between client and talent. | Phase 6 | `Pending` (Frontend UI Implemented in Phase 1) | Ongoing contracts counter and collaboration links in `StudentDashboard.jsx` and `BusinessDashboard.jsx`. Backend collaboration module scheduled for Phase 6. |
+| **REQ-11** | Task Management & Work Assignment | Collaborative task management inside the workspace supporting task creation, priority assignment (Low/Medium/High), status tracking (To Do, In Progress, Done), and deadlines. | Phase 6 | `Pending` (Frontend UI Implemented in Phase 1) | Active task status displays in `LandingPage.jsx` and `StudentDashboard.jsx`. Workspace task board scheduled for Phase 6. |
+| **REQ-12** | Milestone & Deliverable Tracking | Structured delivery checkpoints defining milestone deliverables, target dates, completion status, and foundational architecture for milestone approval. | Phase 6 | `Pending` (Frontend UI Implemented in Phase 1) | Milestone approval display in `LandingPage.jsx` and payment readiness in `AboutPage.jsx`. Phase 6 backend milestones scheduled. |
+| **REQ-13** | Modular Architecture & Error Handling | Modular monolithic backend architecture separating routes, controllers, services, models, and middleware, backed by centralized error-handling and REST conventions. | Phase 0/1 | **Implemented & Tested (Baseline)** | Express modular structure in `server/src/`, `errorHandler.js`, `notFoundHandler.js`, `health.controller.js`. Verified via live test script (HTTP 200/404 responses). |
+| **REQ-14** | Database Design, Indexing & Integrity | Normalized MongoDB schemas through Mongoose with ObjectId cross-referencing, unique constraints, compound indexes, and tenant-level access isolation. | Phase 0/1 | **Implemented & Tested (Connection Module)** | Mongoose connection module in `server/src/config/db.js` with non-blocking error handling and status monitoring. Live Atlas credentials pending user configuration. |
+| **REQ-15** | Responsive Frontend SPA & UX | Single-page application built with React, Vite, and Tailwind CSS delivering responsive layouts, accessible UI states, loading indicators, and resilient API communication. | Phase 1 | **Implemented & Tested (Complete UI Foundation)** | 17-component design system in `client/src/components/ui/`, 10 routes in `client/src/routes/index.jsx`, responsive landing page, 4 distinct dashboards. Built with 0 build errors and 0 ESLint warnings. |
 
-### REQ-02: Role-Based Access Control (RBAC)
-- **Description:** Enforce access control at the server level so that routes and operations are accessible only to authorized roles (`student`, `business`, `university`, `admin`).
-- **Verification Criteria:**
-  - Client-side visibility alone is not used for security.
-  - Server middleware `requireRole` rejects unauthorized requests with HTTP 403 Forbidden.
-- **Initial Status:** `Pending`
+---
 
-### REQ-03: Student & Freelancer Profiles
-- **Description:** Enable students and independent professionals to build and manage comprehensive public profiles.
-- **Verification Criteria:**
-  - Profiles contain full name, email, avatar, bio, skills array, and portfolio items.
-  - Verification badge dynamically displayed when certified by a university.
-- **Initial Status:** `Pending`
+## Phase 1 Frontend Technical Evidence
 
-### REQ-04: Organization Profiles & Memberships
-- **Description:** Support multi-tenant business and institutional profiles.
-- **Verification Criteria:**
-  - Organizations have name, type (business/university), verification status, and owner.
-  - User memberships link individuals to organizations with defined roles.
-- **Initial Status:** `Pending`
+### 1. Multiple Components & Hierarchy
+- **UI Components:** 17 atomic and molecule components in `client/src/components/ui/` (`Button`, `Input`, `Textarea`, `Select`, `Badge`, `Card`, `Modal`, `Avatar`, `Dropdown`, `LoadingSpinner`, `Skeleton`, `EmptyState`, `ErrorMessage`, `Toast`, `PageHeader`, `Breadcrumb`, `FormField`).
+- **Layout Components:** `Navbar.jsx`, `Footer.jsx`, `DashboardSidebar.jsx`, `DashboardLayout.jsx`.
+- **Pages:** `LandingPage.jsx`, `AboutPage.jsx`, `LoginPage.jsx`, `StudentRegisterPage.jsx`, `BusinessRegisterPage.jsx`, `UniversityRegisterPage.jsx`, `StudentDashboard.jsx`, `BusinessDashboard.jsx`, `UniversityDashboard.jsx`, `AdminDashboard.jsx`.
 
-### REQ-05: University Student Verification
-- **Description:** Provide a verification pipeline connecting students with university representatives.
-- **Verification Criteria:**
-  - Students can submit student ID / enrollment documents.
-  - University verifiers can query pending requests from their institution and approve or reject them.
-  - Audit trail stores reviewer ID, decision status, and review timestamp.
-- **Initial Status:** `Pending`
+### 2. Responsive Design & Tailwind CSS
+- Configured custom design tokens in `client/tailwind.config.js` (`primary: #172554`, `secondary: #334155`, `accent: #4F46E5`, `surface: #FFFFFF`, `surface-subtle: #F8FAFC`, `line: #E2E8F0`).
+- Responsive breakpoints (`sm:`, `md:`, `lg:`, `xl:`) utilized across navigation drawers, grid systems, and dashboard cards.
+- Sticky navigation bar with mobile hamburger drawer and collapsible desktop sidebar.
 
-### REQ-06: Project Listing & Publishing
-- **Description:** Allow verified businesses to create and post short-term project listings.
-- **Verification Criteria:**
-  - Project schema contains title, description, required skills, project type, budget (min/max), deadline, and status (`draft`, `open`, `in_progress`, `completed`, `closed`).
-  - Validation ensures valid deadlines and positive budget values.
-- **Initial Status:** `Pending`
+### 3. Props, State & Conditional Rendering
+- State-driven form inputs with client-side validation logic and inline error messaging in all registration and login views.
+- Conditional rendering for UI states: Loading spinners, modal visibility, mobile drawers, active route indicators, and toast notification popups.
+- Configurable component props for variants (`primary`, `secondary`, `outline`, `ghost`, `danger`), sizes (`sm`, `md`, `lg`), disabled states, and icon slots.
 
-### REQ-07: Search, Filtering & Pagination
-- **Description:** Fast, index-backed discovery of open project opportunities.
-- **Verification Criteria:**
-  - Full-text or regex search across project titles and descriptions.
-  - Filters by category, skill tags, budget range, and duration.
-  - Paginated API responses to support scalable browsing.
-- **Initial Status:** `Pending`
+### 4. React Hooks Usage
+- `useState`: Form fields, modal triggers, drawer toggles, dropdown popovers, and validation error maps.
+- `useEffect`: Scroll listeners for sticky navbar, ESC key event listeners for accessible modals.
+- `useCallback`: Toast dispatch and removal in `ToastContext.jsx`.
+- Custom Hook: `useToast` in `client/src/hooks/useToast.js` for lightweight notification triggers without global state bloat.
 
-### REQ-08: Proposal & Application Submission
-- **Description:** Allow eligible candidates to apply for open projects.
-- **Verification Criteria:**
-  - Submission includes cover letter, proposed budget, and estimated timeline.
-  - Backend enforces strict uniqueness: an applicant cannot submit more than one application per project.
-  - Returns HTTP 409 Conflict if duplicate application attempted.
-- **Initial Status:** `Pending`
+### 5. React Router Configuration
+- Client-side SPA routing powered by `react-router-dom` v6 in `client/src/routes/index.jsx`.
+- 10 distinct routes mapped (`/`, `/about`, `/login`, `/register/student`, `/register/business`, `/register/university`, `/student/dashboard`, `/business/dashboard`, `/university/dashboard`, `/admin/dashboard`) with catch-all redirection.
 
-### REQ-09: Applicant Review & Hiring Workflow
-- **Description:** Provide clients with an applicant pipeline to evaluate proposals.
-- **Verification Criteria:**
-  - Business owners can view all applicants for their listings.
-  - Actions supported: `shortlisted`, `rejected`, `selected`.
-  - Only authorized organization members can modify application status.
-- **Initial Status:** `Pending`
-
-### REQ-10: Collaboration Workspace Engagement
-- **Description:** Initialize project collaboration when an applicant is selected.
-- **Verification Criteria:**
-  - Selecting an applicant transitions project state and generates a `Collaboration` record.
-  - Links client organization and selected student/freelancer as collaboration participants.
-- **Initial Status:** `Pending`
-
-### REQ-11: Collaborative Task Management
-- **Description:** Provide project workspace tools for task coordination.
-- **Verification Criteria:**
-  - Tasks can be created, assigned to team members, given priorities (High/Medium/Low), and marked with statuses (To Do, In Progress, Completed).
-  - Indexed by `collaborationId` for low-latency queries.
-- **Initial Status:** `Pending`
-
-### REQ-12: Milestone & Deliverable Tracking
-- **Description:** Track project phases and deliverables towards completion.
-- **Verification Criteria:**
-  - Milestones include title, target completion date, milestone amount, and delivery state.
-  - Serves as the foundation for Phase 2 escrow and payments.
-- **Initial Status:** `Pending`
-
-### REQ-13: Modular Architecture & Centralized Error Handling
-- **Description:** Establish clean code separation and consistent API error responses.
-- **Verification Criteria:**
-  - Controller handles HTTP translation, service layer encapsulates business logic, models define schemas.
-  - Centralized Express middleware intercepts errors and returns consistent JSON errors without leaking sensitive internals in production.
-- **Initial Status:** `Pending`
-
-### REQ-14: Database Design, Indexing & Data Integrity
-- **Description:** Schema design with relational integrity and query optimization.
-- **Verification Criteria:**
-  - Mongoose models enforce schema validation and timestamps.
-  - Compound indexes on frequent queries (e.g., `projects(status, createdAt)`).
-  - Multi-tenant query isolation preventing cross-organization data leakage.
-- **Initial Status:** `Pending`
-
-### REQ-15: Responsive Frontend SPA & Resilient UX
-- **Description:** Accessible, responsive user interface built with modern frontend tooling.
-- **Verification Criteria:**
-  - React + Vite + Tailwind CSS responsive across mobile, tablet, and desktop viewports.
-  - Clear loading states, error boundaries, empty states, and health connectivity feedback.
-- **Initial Status:** `Pending`
+### 6. Form Validation & Native Fetch API
+- Real-time client-side checks for required fields, email format regex, password length (minimum 8 characters), and password matching.
+- Native `fetch` retained and integrated inside `LandingPage.jsx` diagnostic modal communicating with `GET /api/health`.

@@ -1,2 +1,1 @@
-// Export shared UI components
-export {};
+export * from './ui';

@@ -1,2 +1,10 @@
-// Export pages
-export {};
+export { default as LandingPage } from './LandingPage';
+export { default as AboutPage } from './AboutPage';
+export { default as LoginPage } from './auth/LoginPage';
+export { default as StudentRegisterPage } from './auth/StudentRegisterPage';
+export { default as BusinessRegisterPage } from './auth/BusinessRegisterPage';
+export { default as UniversityRegisterPage } from './auth/UniversityRegisterPage';
+export { default as StudentDashboard } from './dashboards/StudentDashboard';
+export { default as BusinessDashboard } from './dashboards/BusinessDashboard';
+export { default as UniversityDashboard } from './dashboards/UniversityDashboard';
+export { default as AdminDashboard } from './dashboards/AdminDashboard';
