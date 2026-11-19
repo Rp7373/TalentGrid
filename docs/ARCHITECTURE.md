@@ -169,3 +169,111 @@ The verification subsystem connects students with university verification office
      - **Student Profile:** Full Name (10%), Bio (15%), University & Dept (15%), Programme & Cohort (15%), Skills (20%), Links (15%), Verified Credentials (10%).
      - **Business Profile:** Contact Person (15%), Company Name (20%), Industry (15%), Size (15%), Location (15%), Description (10%), Website (10%).
      - **University Profile:** Officer Name (15%), Institution Name (25%), Code (15%), Type (15%), Department (15%), Location/Description (15%).
+
+
+---
+
+## 6. Project Marketplace Architecture (Phase 4)
+
+### 6.1 Project Lifecycle State Machine
+
+The project marketplace is governed by a state machine enforcing deterministic project lifecycles:
+
+```
+                    ┌────────────────────────┐
+                    │         Draft          │◄────────────────┐
+                    └───────────┬────────────┘                 │
+                                │                              │
+                        Publish │                              │ Unpublish
+                                ▼                              │
+                    ┌────────────────────────┐                 │
+         ┌──────────┤          Open          ├─────────────────┘
+         │          └───────────┬────────────┘
+         │                      │
+   Close │                      │ Cancel (with audit reason)
+         ▼                      ▼
+  ┌──────────────┐       ┌──────────────┐
+  │    Closed    │       │  Cancelled   │
+  │  (Terminal)  │       │  (Terminal)  │
+  └──────────────┘       └──────────────┘
+```
+
+1. **State Transition Rules:**
+   - **Creation:** A business user can create a listing either in `Draft` status (saved for later completion) or publish directly in `Open` status.
+   - **Publish (`PATCH /publish`):** Transitions listing from `Draft` to `Open` and stamps `publishedAt: Date.now()`. Validates that `applicationDeadline` is still in the future.
+   - **Unpublish (`PATCH /unpublish`):** Transitions listing from `Open` back to `Draft`, immediately delisting it from public searches.
+   - **Close (`PATCH /close`):** Transitions listing from `Open` to `Closed` and stamps `closedAt: Date.now()`.
+   - **Cancel (`PATCH /cancel`):** Transitions listing from `Draft` or `Open` to `Cancelled`, stamps `cancelledAt: Date.now()`, and records mandatory `cancellationReason`.
+   - **Terminal States:** Projects in `Closed` or `Cancelled` status cannot be updated (`PUT /api/projects/:id` returns `400 Bad Request`) or republished.
+
+### 6.2 Discovery Pipeline & Query Engine
+
+The public marketplace query engine is designed for high throughput, low latency, and zero leakage of unlisted projects:
+
+```
+Incoming Request: GET /api/projects?search=...&category=...&workMode=...&sort=...
+                          │
+                          ▼
+             ┌──────────────────────────┐
+             │ Public Baseline Filter:  │
+             │ status == 'Open'         │
+             │ deadline >= Date.now()   │
+             └────────────┬─────────────┘
+                          │
+                          ▼
+             ┌──────────────────────────┐
+             │ Dynamic Criteria Engine: │
+             │ • Text/Regex Search      │
+             │ • Category Match         │
+             │ • Work Mode / Experience │
+             │ • Budget Range Overlap   │
+             │ • Skills Tag Match       │
+             └────────────┬─────────────┘
+                          │
+                          ▼
+             ┌──────────────────────────┐
+             │ Compound Index Scan      │
+             │ {status: 1, deadline: 1, │
+             │  createdAt: -1}          │
+             └────────────┬─────────────┘
+                          │
+                          ▼
+             ┌──────────────────────────┐
+             │ Paginated Response + Meta│
+             │ { total, pages, data }   │
+             └──────────────────────────┘
+```
+
+1. **Baseline Invariant:**
+   - All public discovery queries strictly include `{ status: 'Open', applicationDeadline: { $gte: new Date() } }`.
+   - Projects in `Draft`, `Closed`, or `Cancelled` states, as well as listings whose deadlines have expired, are excluded at the database index level.
+2. **Text Search & Fallback:**
+   - Utilizes MongoDB full-text search indexes (`$text: { $search: query }`) for whole-term queries, supplemented with case-insensitive regex patterns (`$regex`, `$options: 'i'`) across `title`, `summary`, and `description` for partial-string matching.
+3. **Compound Range Filtering:**
+   - Budget thresholds use range intersection logic: `minBudget` filter ensures `maxBudget >= query.minBudget`; `maxBudget` filter ensures `minBudget <= query.maxBudget`.
+
+### 6.3 Skills-Based Recommendation Engine
+
+Students are provided targeted project recommendations based on academic profile competency:
+
+1. When an authenticated student accesses `/api/projects/recommended` or loads the `StudentDashboard`, the server extracts the student's registered `skills` array.
+2. The recommendation query matches active `Open` projects where the project's required `skills` array overlaps with the student's skills (`skills: { $in: studentSkills }`).
+3. Results are sorted by creation date, limited to 6 priority listings, and returned with highlighted matching tags.
+
+### 6.4 Ownership Isolation & Phase Decoupling
+
+1. **Business-Exclusive Authority:**
+   - Project authoring and lifecycle modifications are locked to authenticated business users (`requireRoles('business')`).
+   - Students, university verifiers, and unauthenticated visitors cannot create or modify listings (`403 Forbidden`).
+2. **Owner-Matching Guardrail:**
+   - In all mutating endpoints (`PUT`, `PATCH /publish`, `PATCH /unpublish`, `PATCH /close`, `PATCH /cancel`), the controller verifies:
+     ```javascript
+     if (project.owner.toString() !== req.user._id.toString()) {
+       return res.status(403).json({ success: false, message: 'Unauthorized: You do not own this project listing' });
+     }
+     ```
+3. **Draft Privacy:**
+   - Detailed project view (`GET /api/projects/:id`) allows access to non-open projects only if `req.user._id` matches `project.owner`. Non-owners receive `404 Not Found`, preventing discovery of unreleased listings.
+4. **Phase 5 Application Decoupling:**
+   - In adherence to the strict phase roadmap, Phase 4 does not create application records in the database.
+   - When a student clicks the "Apply Now" button on `MarketplacePage` or `ProjectDetailsPage`, a clean university-level modal appears informing the user that application management and proposal submissions will open in **Phase 5: Application Management**.

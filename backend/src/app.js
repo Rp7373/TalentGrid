@@ -9,6 +9,7 @@ const healthRoutes = require('./routes/health.routes');
 const authRoutes = require('./routes/auth.routes');
 const profileRoutes = require('./routes/profile.routes');
 const verificationRoutes = require('./routes/verification.routes');
+const projectRoutes = require('./routes/project.routes');
 const cookieParser = require('./middleware/cookieParser');
 const errorHandler = require('./middleware/errorHandler');
 const notFoundHandler = require('./middleware/notFoundHandler');
@@ -62,6 +63,7 @@ app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/profiles', profileRoutes);
 app.use('/api/verification', verificationRoutes);
+app.use('/api/projects', projectRoutes);
 
 // Catch 404 for unknown routes
 app.use(notFoundHandler);

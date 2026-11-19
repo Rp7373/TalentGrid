@@ -19,7 +19,7 @@ export default function Navbar({ onOpenHealthModal }) {
 
   const navLinks = [
     { label: 'Home', to: '/' },
-    { label: 'Explore Opportunities', to: '/#opportunities' },
+    { label: 'Marketplace', to: '/projects' },
     { label: 'How It Works', to: '/#how-it-works' },
     { label: 'For Businesses', to: '/#businesses' },
     { label: 'For Universities', to: '/#universities' },

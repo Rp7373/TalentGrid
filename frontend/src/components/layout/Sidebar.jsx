@@ -12,9 +12,9 @@ export default function Sidebar({
   const roleNavItems = {
     student: [
       { label: 'Overview', to: '/student/dashboard', icon: '📊' },
+      { label: 'Explore Projects', to: '/projects', icon: '🔍' },
       { label: 'My Profile', to: '/student/profile', icon: '👤' },
       { label: 'University Verification', to: '/student/verification', icon: '🛡️' },
-      { label: 'Explore Projects', to: '/student/dashboard#explore', icon: '🔍' },
       { label: 'My Applications', to: '/student/dashboard#applications', icon: '📑', badge: '3' },
       { label: 'My Projects', to: '/student/dashboard#projects', icon: '💼', badge: '2' },
       { label: 'Notifications', to: '/student/dashboard#notifications', icon: '🔔', badge: '5' },
@@ -22,9 +22,10 @@ export default function Sidebar({
     ],
     business: [
       { label: 'Overview', to: '/business/dashboard', icon: '📊' },
+      { label: 'My Projects', to: '/business/projects', icon: '💼' },
+      { label: 'Post a Project', to: '/business/projects/create', icon: '➕' },
       { label: 'Organization Profile', to: '/business/profile', icon: '🏢' },
-      { label: 'My Projects', to: '/business/dashboard#projects', icon: '💼', badge: '8' },
-      { label: 'Post a Project', to: '/business/dashboard#post', icon: '➕' },
+      { label: 'Explore Marketplace', to: '/projects', icon: '🌐' },
       { label: 'Applications', to: '/business/dashboard#applications', icon: '📥', badge: '27' },
       { label: 'Talent Discovery', to: '/business/dashboard#talent', icon: '🎯' },
       { label: 'Active Projects', to: '/business/dashboard#active', icon: '⚡', badge: '3' },
@@ -34,6 +35,7 @@ export default function Sidebar({
     university: [
       { label: 'Overview', to: '/university/dashboard', icon: '📊' },
       { label: 'Student Verification', to: '/university/verifications', icon: '🛡️' },
+      { label: 'Explore Opportunities', to: '/projects', icon: '🔍' },
       { label: 'University Profile', to: '/university/profile', icon: '🏛️' },
       { label: 'Verified Students', to: '/university/dashboard#students', icon: '🎓', badge: '142' },
       { label: 'Settings', to: '/university/dashboard#settings', icon: '⚙️' },

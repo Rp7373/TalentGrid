@@ -24,7 +24,7 @@ The development of TalentGrid follows this sequential roadmap:
 - **Phase 1 – Frontend UI Foundation** *(Completed)*
 - **Phase 2 – Authentication and Authorization** *(Completed & Verified)*
 - **Phase 3 – Profiles and University Verification** *(Completed & Verified on MongoDB Atlas)*
-- **Phase 4 – Project Marketplace** *(Upcoming)*
+- **Phase 4 – Project Marketplace** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 5 – Application Management** *(Upcoming)*
 - **Phase 6 – Collaboration and Notifications** *(Upcoming)*
 - **Phase 7 – Administration** *(Upcoming)*
@@ -293,7 +293,53 @@ npm run test:security
 
 ---
 
-## 9. Running the Application
+## 9. Core Project Marketplace (Phase 4)
+
+TalentGrid features a project marketplace connecting business employers with verified student developers and early-career talent.
+
+### Key Capabilities
+- **Business Project Management (`/business/projects`, `/business/projects/create`, `/business/projects/:id/edit`):**
+  - Multi-section project creator (Basic Info, Description, Required Skills, Budget in INR, Timeline/Deadlines, Work Mode, Deliverables).
+  - Draft state saving and immediate publishing validation.
+  - Strict ownership checks preventing cross-business editing or modification.
+  - Lifecycle management: Draft, Publish (`Open`), Unpublish, Close, and Cancel with confirmation prompts.
+- **Student Discovery & Filtering (`/projects`):**
+  - Real-time search by title, company name, summary, and keywords.
+  - Dynamic filters: category, required skills, work mode (Remote/On-site/Hybrid), experience levels, and budget ranges in INR.
+  - Sorting: Newest, upcoming deadline, budget high-to-low, budget low-to-high.
+  - Pagination to avoid loading large collections.
+  - Skills-based recommendations on Student Dashboard using direct profile skill matching.
+- **Project Details (`/projects/:id`):**
+  - Detailed overview of scope, budget range in INR, duration, work mode, timeline, deliverables, and employer details.
+  - Apply action showing an informative application gateway modal (transitioning to Phase 5).
+
+### Marketplace Endpoints (`/api/projects`)
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/projects` | Public / Any | Explore open marketplace projects (supports search, filters, pagination) |
+| `GET` | `/api/projects/categories` | Public / Any | List categories with active project counts |
+| `GET` | `/api/projects/skills` | Public / Any | List top required skills across active projects |
+| `GET` | `/api/projects/recommendations` | Student | Get recommended projects matching student profile skills |
+| `GET` | `/api/projects/:id` | Public / Any | View detailed project information (drafts restricted to owner) |
+| `POST` | `/api/projects` | Business | Create a new project listing (as `Draft` or `Open`) |
+| `GET` | `/api/projects/my-projects` | Business | List business owner's projects with status counts and filters |
+| `PUT` | `/api/projects/:id` | Business (Owner) | Edit project details (validated budget, deadline, and ownership) |
+| `PATCH` | `/api/projects/:id/publish` | Business (Owner) | Publish a draft project to `Open` status |
+| `PATCH` | `/api/projects/:id/unpublish` | Business (Owner) | Revert an open project to `Draft` status |
+| `PATCH` | `/api/projects/:id/close` | Business (Owner) | Close a project (no further proposals accepted) |
+| `PATCH` | `/api/projects/:id/cancel` | Business (Owner) | Cancel a project with optional reason |
+
+### Marketplace Integration Test Suite
+The Phase 4 marketplace functionality is validated with 17 integration tests against MongoDB Atlas:
+```bash
+cd backend
+npm run test:marketplace
+```
+
+---
+
+## 10. Running the Application
 
 ### Start Backend Server
 From the `backend/` directory:

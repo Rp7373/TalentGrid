@@ -381,3 +381,293 @@ All profile endpoints require active authentication and apply strict role-based 
   - Returns `403 Forbidden` if the request belongs to another university (`request.university !== req.user._id`).
   - Returns `400 Bad Request` if the request is already approved or rejected.
 - **Effect:** Sets request status to `"Rejected"`, stores rejection reason, and updates student profile with feedback.
+
+
+---
+
+## 6. Project Marketplace Endpoints
+
+### 6.1 Browse Marketplace Projects
+- **Endpoint:** `GET /api/projects`
+- **Access:** Public
+- **Description:** Returns a paginated catalog of active project listings. Only projects with `status: 'Open'` and `applicationDeadline >= now` are returned.
+- **Query Parameters:**
+  - `search` (optional): Case-insensitive keyword search against `title`, `summary`, and `description`.
+  - `category` (optional): Filter by exact project category (e.g., `Web Development`, `Mobile Development`).
+  - `workMode` (optional): Filter by work mode (`Remote`, `Hybrid`, `On-site`).
+  - `experienceLevel` (optional): Filter by experience (`Entry-Level`, `Intermediate`, `Expert`, `All Levels`).
+  - `skill` (optional): Filter by required skill tag (case-insensitive substring/regex).
+  - `minBudget` (optional): Filter projects with compensation ceiling above or equal to this threshold.
+  - `maxBudget` (optional): Filter projects with compensation base below or equal to this threshold.
+  - `sort` (optional): Sorting order (`newest` [default], `deadline`, `budget-high`, `budget-low`).
+  - `page` (optional): Page number (default: 1).
+  - `limit` (optional): Items per page (default: 10, max: 50).
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "count": 1,
+  "total": 1,
+  "page": 1,
+  "totalPages": 1,
+  "hasPrev": false,
+  "hasNext": false,
+  "data": [
+    {
+      "_id": "673e4b...",
+      "title": "Full-Stack React & Node Portal",
+      "summary": "Build a responsive web application for student collaboration.",
+      "description": "Comprehensive project description covering deliverables and tech stack...",
+      "category": "Web Development",
+      "skills": ["React", "Node.js", "MongoDB", "Tailwind CSS"],
+      "owner": {
+        "_id": "673e4a...",
+        "name": "Acme Innovations",
+        "email": "contact@acme.com"
+      },
+      "companyName": "Acme Innovations",
+      "budgetType": "Fixed",
+      "minBudget": 25000,
+      "maxBudget": 35000,
+      "currency": "INR",
+      "duration": "1 - 3 Months",
+      "applicationDeadline": "2026-12-31T23:59:59.000Z",
+      "openings": 2,
+      "workMode": "Remote",
+      "experienceLevel": "Intermediate",
+      "deliverables": ["REST API", "Responsive SPA"],
+      "requirements": ["Proficient with JavaScript", "Git workflow"],
+      "status": "Open",
+      "applicantsCount": 0,
+      "publishedAt": "2026-11-20T02:00:00.000Z",
+      "createdAt": "2026-11-20T02:00:00.000Z"
+    }
+  ]
+}
+```
+
+### 6.2 Get Marketplace Categories
+- **Endpoint:** `GET /api/projects/categories`
+- **Access:** Public
+- **Description:** Returns the complete list of 8 supported categories along with real-time count of active open projects in each category.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": [
+    { "name": "Web Development", "count": 4 },
+    { "name": "Mobile Development", "count": 2 },
+    { "name": "AI & Machine Learning", "count": 3 },
+    { "name": "UI/UX & Design", "count": 1 },
+    { "name": "Data Science & Analytics", "count": 0 },
+    { "name": "Cloud & DevOps", "count": 0 },
+    { "name": "Cybersecurity", "count": 0 },
+    { "name": "Other", "count": 0 }
+  ]
+}
+```
+
+### 6.3 Get Aggregated Marketplace Skills
+- **Endpoint:** `GET /api/projects/skills`
+- **Access:** Public
+- **Description:** Returns distinct skill tags currently required by open marketplace projects, sorted alphabetically for autocomplete and quick filtering.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": ["Docker", "Express", "Figma", "MongoDB", "Node.js", "Python", "React", "Tailwind CSS"]
+}
+```
+
+### 6.4 Get Recommended Projects
+- **Endpoint:** `GET /api/projects/recommended`
+- **Access:** Private (`student` only)
+- **Description:** Returns up to 6 open project listings whose required skill tags match skills listed in the authenticated student's profile.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "count": 2,
+  "data": [ ... ]
+}
+```
+
+### 6.5 Get Project Details by ID
+- **Endpoint:** `GET /api/projects/:id`
+- **Access:** Public for `status: 'Open'`; Private (Owner business only) for `Draft`, `Closed`, or `Cancelled`.
+- **Description:** Retrieves complete project listing including owner contact person, industry, company description, deliverables, and requirements.
+- **Security:**
+  - Non-owners querying non-open projects receive `404 Not Found` (`"Project not found or is no longer publicly visible"`).
+  - Invalid ObjectIds return `400 Bad Request`.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "673e4b...",
+    "title": "Full-Stack React & Node Portal",
+    "summary": "Build a responsive web application...",
+    "description": "Detailed multi-paragraph project description...",
+    "category": "Web Development",
+    "skills": ["React", "Node.js", "MongoDB"],
+    "owner": {
+      "_id": "673e4a...",
+      "name": "Acme Innovations",
+      "email": "contact@acme.com",
+      "businessProfile": {
+        "companyName": "Acme Innovations",
+        "industry": "Software Services",
+        "location": "Bengaluru",
+        "website": "https://acme.example.com"
+      }
+    },
+    "companyName": "Acme Innovations",
+    "budgetType": "Fixed",
+    "minBudget": 25000,
+    "maxBudget": 35000,
+    "currency": "INR",
+    "duration": "1 - 3 Months",
+    "applicationDeadline": "2026-12-31T23:59:59.000Z",
+    "openings": 2,
+    "workMode": "Remote",
+    "experienceLevel": "Intermediate",
+    "deliverables": ["REST API", "Responsive SPA"],
+    "requirements": ["Proficient with JavaScript", "Git workflow"],
+    "status": "Open",
+    "applicantsCount": 0,
+    "publishedAt": "2026-11-20T02:00:00.000Z"
+  }
+}
+```
+
+### 6.6 Create Project Listing
+- **Endpoint:** `POST /api/projects`
+- **Access:** Private (`business` role only)
+- **Description:** Creates a new project listing owned by the authenticated business user (`req.user._id`). Can be saved as a draft (`status: "Draft"`) or published directly (`status: "Open"`).
+- **Request Body:**
+```json
+{
+  "title": "Next.js Mobile-Friendly SaaS Dashboard",
+  "summary": "Design and build an interactive analytics dashboard for our B2B customers.",
+  "description": "We need an experienced developer to create a responsive, production-ready dashboard using Next.js and Tailwind...",
+  "category": "Web Development",
+  "skills": ["Next.js", "TypeScript", "Tailwind CSS"],
+  "companyName": "Acme Innovations",
+  "budgetType": "Range",
+  "minBudget": 30000,
+  "maxBudget": 45000,
+  "currency": "INR",
+  "duration": "1 - 3 Months",
+  "applicationDeadline": "2026-12-15T23:59:59.000Z",
+  "openings": 1,
+  "workMode": "Remote",
+  "experienceLevel": "Intermediate",
+  "deliverables": ["Dashboard UI", "API integration", "Documentation"],
+  "requirements": ["Strong TypeScript skills", "Portfolio with Next.js projects"],
+  "status": "Draft"
+}
+```
+- **Validation Rules:**
+  - `title`: 5 to 120 characters.
+  - `summary`: 20 to 300 characters.
+  - `description`: 50 to 5000 characters.
+  - `category`: Must be one of the 8 supported categories.
+  - `budgetType`: `Fixed`, `Hourly`, `Range`, or `Stipend`.
+  - `maxBudget`: Must be greater than or equal to `minBudget`.
+  - `applicationDeadline`: Must be a valid date in the future.
+  - `workMode`: `Remote`, `Hybrid`, or `On-site`.
+  - `experienceLevel`: `Entry-Level`, `Intermediate`, `Expert`, or `All Levels`.
+- **Response (201 Created):** Returns created project document with `owner: req.user._id`.
+
+### 6.7 Get Business's Own Projects
+- **Endpoint:** `GET /api/projects/my-projects`
+- **Access:** Private (`business` role only)
+- **Description:** Returns all projects created by the authenticated business user, categorized by status breakdown (`total`, `open`, `draft`, `closed`).
+- **Query Parameters:**
+  - `status` (optional): Filter by specific status (`Draft`, `Open`, `Closed`, `Cancelled`).
+  - `page` (optional): Page number (default: 1).
+  - `limit` (optional): Limit per page (default: 20).
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "counts": {
+    "total": 4,
+    "open": 2,
+    "draft": 1,
+    "closed": 1
+  },
+  "total": 4,
+  "page": 1,
+  "totalPages": 1,
+  "data": [ ... ]
+}
+```
+
+### 6.8 Update Project Listing
+- **Endpoint:** `PUT /api/projects/:id`
+- **Access:** Private (`business` role only, owner verification required)
+- **Description:** Updates the specification, timeline, requirements, or budget of an existing project listing.
+- **Security:**
+  - Returns `403 Forbidden` if `req.user._id` does not match `project.owner`.
+  - Returns `400 Bad Request` if attempting to modify a project in `Closed` or `Cancelled` terminal state.
+- **Response (200 OK):** Returns updated project document.
+
+### 6.9 Publish Project Listing
+- **Endpoint:** `PATCH /api/projects/:id/publish`
+- **Access:** Private (`business` role only, owner verification required)
+- **Description:** Transitions project status from `Draft` to `Open` and sets `publishedAt` to the current timestamp. Validates that `applicationDeadline` is still in the future before publishing.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "message": "Project published to marketplace successfully",
+  "data": { ... }
+}
+```
+
+### 6.10 Unpublish Project Listing
+- **Endpoint:** `PATCH /api/projects/:id/unpublish`
+- **Access:** Private (`business` role only, owner verification required)
+- **Description:** Transitions project status from `Open` back to `Draft`, immediately removing it from public marketplace discovery.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "message": "Project unpublished and moved to drafts",
+  "data": { ... }
+}
+```
+
+### 6.11 Close Project Listing
+- **Endpoint:** `PATCH /api/projects/:id/close`
+- **Access:** Private (`business` role only, owner verification required)
+- **Description:** Closes an open project listing, marking it as completed or no longer accepting submissions. Sets `closedAt` timestamp.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "message": "Project marked as closed",
+  "data": { ... }
+}
+```
+
+### 6.12 Cancel Project Listing
+- **Endpoint:** `PATCH /api/projects/:id/cancel`
+- **Access:** Private (`business` role only, owner verification required)
+- **Description:** Cancels a project listing. Requires an audit reason in the request body. Sets `cancelledAt` timestamp.
+- **Request Body:**
+```json
+{
+  "reason": "Internal restructuring of department priorities."
+}
+```
+- **Validation:** `reason` is required (minimum 5 characters).
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "message": "Project cancelled successfully",
+  "data": { ... }
+}
+```

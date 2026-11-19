@@ -9,6 +9,7 @@ import useToast from '../../hooks/useToast';
 import useAuth from '../../hooks/useAuth';
 import { getUniversityProfile } from '../../services/profile.service';
 import { getPendingRequests } from '../../services/verification.service';
+import { getMarketplaceProjects } from '../../services/project.service';
 
 export default function UniversityDashboard() {
   const { user: authUser } = useAuth();
@@ -16,17 +17,20 @@ export default function UniversityDashboard() {
   const [profileData, setProfileData] = useState(null);
   const [completion, setCompletion] = useState(null);
   const [livePendingCount, setLivePendingCount] = useState(0);
+  const [recentProjects, setRecentProjects] = useState([]);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [uData, pData] = await Promise.all([
+        const [uData, pData, projData] = await Promise.all([
           getUniversityProfile(),
-          getPendingRequests(),
+          getPendingRequests().catch(() => ({ count: 0 })),
+          getMarketplaceProjects({ limit: 3, sort: 'newest' }).catch(() => ({ projects: [] })),
         ]);
         setProfileData(uData.user);
         setCompletion(uData.completion);
         setLivePendingCount(pData.count || 0);
+        if (projData.projects) setRecentProjects(projData.projects);
       } catch {
         // Fallback gracefully
       }
@@ -141,6 +145,9 @@ export default function UniversityDashboard() {
               </Link>
               <Link to="/university/profile/edit">
                 <Button variant="outline" size="sm">Edit Profile</Button>
+              </Link>
+              <Link to="/projects">
+                <Button variant="outline" size="sm">Marketplace</Button>
               </Link>
             </div>
           </div>
@@ -324,6 +331,59 @@ export default function UniversityDashboard() {
               </table>
             </div>
           </Card>
+        </div>
+
+        {/* 5. Marketplace Opportunities for Students */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-slate-800">Marketplace Opportunities for Students</h2>
+              <p className="text-xs text-slate-500">
+                Current industry project opportunities available for your verified students to apply.
+              </p>
+            </div>
+            <Link to="/projects">
+              <Button variant="outline" size="sm">
+                Explore All Opportunities →
+              </Button>
+            </Link>
+          </div>
+
+          {recentProjects.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {recentProjects.map((proj) => (
+                <Card key={proj._id} padding="md" className="space-y-2">
+                  <div className="flex justify-between items-start gap-2">
+                    <Badge variant="primary" size="sm">{proj.duration}</Badge>
+                    <span className="text-xs font-bold text-blue-600">
+                      ₹{proj.minBudget?.toLocaleString('en-IN')} – ₹{proj.maxBudget?.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <h4 className="font-bold text-slate-800 text-sm line-clamp-1 hover:text-blue-600">
+                    <Link to={`/projects/${proj._id}`}>{proj.title}</Link>
+                  </h4>
+                  <p className="text-xs text-slate-500">{proj.companyName || 'Verified Employer'}</p>
+                  <p className="text-xs text-slate-600 line-clamp-2">{proj.summary}</p>
+                  <div className="pt-2 flex justify-end">
+                    <Link to={`/projects/${proj._id}`}>
+                      <Button variant="ghost" size="sm">View Details</Button>
+                    </Link>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card padding="md" className="text-center py-6">
+              <p className="text-xs text-slate-500">
+                Visit the marketplace to discover active student opportunities.
+              </p>
+              <div className="pt-2">
+                <Link to="/projects">
+                  <Button variant="primary" size="sm">Open Marketplace</Button>
+                </Link>
+              </div>
+            </Card>
+          )}
         </div>
       </div>
     </DashboardLayout>

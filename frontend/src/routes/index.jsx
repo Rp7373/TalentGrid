@@ -17,14 +17,21 @@ import UniversityProfilePage from '../pages/profiles/UniversityProfilePage';
 import EditUniversityProfilePage from '../pages/profiles/EditUniversityProfilePage';
 import StudentVerificationPage from '../pages/verification/StudentVerificationPage';
 import UniversityVerificationPage from '../pages/verification/UniversityVerificationPage';
+import MarketplacePage from '../pages/projects/MarketplacePage';
+import ProjectDetailsPage from '../pages/projects/ProjectDetailsPage';
+import MyProjectsPage from '../pages/projects/MyProjectsPage';
+import CreateProjectPage from '../pages/projects/CreateProjectPage';
+import EditProjectPage from '../pages/projects/EditProjectPage';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Public Routes */}
+      {/* Public / Marketplace Routes */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/about" element={<AboutPage />} />
+      <Route path="/projects" element={<MarketplacePage />} />
+      <Route path="/projects/:id" element={<ProjectDetailsPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register/student" element={<StudentRegisterPage />} />
       <Route path="/register/business" element={<BusinessRegisterPage />} />
@@ -85,6 +92,30 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['business']}>
             <EditBusinessProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/business/projects"
+        element={
+          <ProtectedRoute allowedRoles={['business']}>
+            <MyProjectsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/business/projects/create"
+        element={
+          <ProtectedRoute allowedRoles={['business']}>
+            <CreateProjectPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/business/projects/:id/edit"
+        element={
+          <ProtectedRoute allowedRoles={['business']}>
+            <EditProjectPage />
           </ProtectedRoute>
         }
       />

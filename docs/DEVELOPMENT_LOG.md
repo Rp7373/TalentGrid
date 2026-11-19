@@ -14,7 +14,7 @@
 - **Phase 1:** Clean University UI/UX Foundation *(Completed)*
 - **Phase 2:** Authentication and Authorization *(Completed & Audited)*
 - **Phase 3:** Profiles and University Verification *(Completed & Verified on MongoDB Atlas)*
-- **Phase 4:** Project Marketplace *(Upcoming)*
+- **Phase 4:** Project Marketplace *(Completed & Verified on MongoDB Atlas)*
 - **Phase 5:** Application Management *(Upcoming)*
 - **Phase 6:** Collaboration and Notifications *(Upcoming)*
 - **Phase 7:** Administration *(Upcoming)*
@@ -189,3 +189,74 @@
   7. **Build & Code Quality:**
      - Frontend ESLint: 0 errors, 0 warnings.
      - Frontend Build: `vite build` completed cleanly in 4.46s (82 modules transformed).
+
+
+---
+
+### Phase 4: Core Project Marketplace
+- **Date:** 2026-11-20
+- **Status:** Completed & Verified on MongoDB Atlas (100% PASS)
+- **Database Status:** Connected to live MongoDB Atlas cluster; all persistence, querying, and indexing verified.
+- **Objectives & Deliverables:**
+  1. **Project Mongoose Schema (`backend/src/models/Project.js`):**
+     - Complete attributes: `title` (trim, min 5, max 120), `summary` (trim, min 20, max 300), `description` (trim, min 50, max 5000), `category` (enum: 8 standardized industry categories), `skills` (trimmed strings array), `owner` (ObjectId ref User, required), `companyName` (trim, required), `budgetType` (enum: Fixed, Hourly, Range, Stipend), `minBudget` and `maxBudget` with cross-field validation, `currency` (INR, USD, EUR, GBP), `duration` (enum: 5 structured timeframe options), `startDate` (Date), `applicationDeadline` (Date, required, future-validated), `openings` (min 1, max 50), `workMode` (enum: Remote, Hybrid, On-site), `location` (trim), `experienceLevel` (enum: Entry-Level, Intermediate, Expert, All Levels), `deliverables` (array), `requirements` (array), `status` (enum: Draft, Open, In Progress, Under Review, Completed, Closed, Cancelled), `publishedAt`, `closedAt`, `cancelledAt`, `cancellationReason`, `applicantsCount`.
+     - Index optimization:
+       - Compound index: `{ status: 1, applicationDeadline: 1, createdAt: -1 }` for high-throughput marketplace browsing.
+       - Compound index: `{ owner: 1, status: 1, createdAt: -1 }` for business project management dashboard queries.
+       - Full-text search index: `{ title: 'text', summary: 'text', description: 'text' }` with regex fallback for partial keyword matching.
+       - Multikey index: `{ skills: 1 }` for fast skills-based recommendation filtering.
+  2. **Backend Validation Layer (`backend/src/validators/project.validators.js`):**
+     - Robust `express-validator` middleware rules for project creation and update.
+     - Enforces enum conformance across categories, work modes, budget types, experience levels, and durations.
+     - Custom validator validating budget ranges (`maxBudget >= minBudget`).
+     - Custom validator ensuring `applicationDeadline` is a valid date set in the future.
+  3. **Backend Controller & Routing (`backend/src/controllers/project.controller.js` & `backend/src/routes/project.routes.js`):**
+     - `GET /api/projects`: Public discovery engine filtering strictly `status === 'Open'` and `applicationDeadline >= now`. Supports keyword search, category, work mode, experience level, skill, min/max budget range filtering, sort options (`newest`, `deadline`, `budget-high`, `budget-low`), and pagination metadata.
+     - `GET /api/projects/categories`: Returns categories with live open project counts.
+     - `GET /api/projects/skills`: Returns distinct aggregated skills across active projects.
+     - `GET /api/projects/recommended`: Recommends matching active projects based on student's profile skills.
+     - `GET /api/projects/:id`: Detailed view. Public can view `Open` listings; owners can view their listings in any state.
+     - `POST /api/projects`: Business-authenticated endpoint to create project in `Draft` or `Open` status.
+     - `GET /api/projects/my-projects`: Business dashboard endpoint returning all projects owned by `req.user._id` with status counts (`total`, `open`, `draft`, `closed`).
+     - `PUT /api/projects/:id`: Business updates their draft or open project; protects closed/cancelled projects from modification.
+     - `PATCH /api/projects/:id/publish`: Transitions listing from `Draft` to `Open` and sets `publishedAt`.
+     - `PATCH /api/projects/:id/unpublish`: Transitions listing from `Open` back to `Draft`.
+     - `PATCH /api/projects/:id/close`: Closes an open project listing and sets `closedAt`.
+     - `PATCH /api/projects/:id/cancel`: Cancels project listing with mandatory reason and sets `cancelledAt`.
+  4. **Frontend Architecture & Components (`frontend/src/`):**
+     - Native Fetch service: `frontend/src/services/project.service.js` with full API coverage.
+     - Standardized `ProjectCard.jsx`: Displays formatted INR budget range, duration, work mode badge, category badge, skills tags, deadline warning, and navigation link.
+     - Marketplace Discovery (`MarketplacePage.jsx`): Complete catalog with search bar, filter sidebar (category, work mode, experience, skill, budget), sort dropdown, reset button, responsive grid, pagination controls, empty state, and Phase 5 application modal placeholder.
+     - Project Details (`ProjectDetailsPage.jsx`): Comprehensive project specification view with deliverables, requirements, company info, and role-aware actions (Apply modal for students; Edit, Publish, Unpublish, Close, Cancel for business owners).
+     - 7-Section Project Creator (`CreateProjectPage.jsx`): Multi-section form covering Basic Info, Categorization, Scope & Description, Budget & Compensation, Timeline & Openings, Work Mode & Experience, and Deliverables & Requirements. Supports saving as Draft or publishing directly.
+     - Project Editor (`EditProjectPage.jsx`): Edit existing draft/open projects with pre-filled inputs and ownership validation.
+     - Business Management (`MyProjectsPage.jsx`): Table of owned listings with 4 metric cards, status filter tabs, direct lifecycle action buttons (Publish, Unpublish, Close, Cancel with reason modal, Edit), and link to post new project.
+     - Dashboard Integrations:
+       - `BusinessDashboard.jsx`: Live counts (`total`, `open`, `draft`, `closed`), recent project listings table, Post New Project button.
+       - `StudentDashboard.jsx`: Recommended projects matching profile skills, recent opportunities, Browse Marketplace button.
+       - `UniversityDashboard.jsx`: Marketplace access button and student opportunity browsing widget.
+       - `Sidebar.jsx` & `Navbar.jsx`: Added Marketplace navigation links accessible to public and authenticated users.
+  5. **Automated Live Integration Verification:**
+     - Dedicated test suite `backend/tests/marketplace_integration.cjs` (`npm run test:marketplace`):
+       - Test 01: Create project in Draft status [PASS]
+       - Test 02: Student cannot create project (HTTP 403) [PASS]
+       - Test 03: University cannot create project (HTTP 403) [PASS]
+       - Test 04: Project with invalid budget range rejected (HTTP 400) [PASS]
+       - Test 05: Project with past application deadline rejected (HTTP 400) [PASS]
+       - Test 06: Publish project transitions status to Open [PASS]
+       - Test 07: Unpublish project transitions status back to Draft [PASS]
+       - Test 08: Close project transitions status to Closed [PASS]
+       - Test 09: Cancel project transitions status to Cancelled with reason [PASS]
+       - Test 10: Business can fetch own projects list with status breakdown [PASS]
+       - Test 11: Public marketplace listing displays Open projects only [PASS]
+       - Test 12: Marketplace search by keyword functions accurately [PASS]
+       - Test 13: Marketplace filter by category and work mode works [PASS]
+       - Test 14: Skills-based project recommendation endpoint returns matches [PASS]
+       - Test 15: Non-owner business cannot edit another business's project (HTTP 403) [PASS]
+       - Test 16: Non-owner cannot view a Draft project (HTTP 404) [PASS]
+       - Test 17: Public can view Open project details by ID [PASS]
+       - Result: 17/17 tests passed (100%) against live MongoDB Atlas.
+  6. **Security & Regression Verification:**
+     - Security suite (`npm run test:security`): 16/16 tests passed (100%).
+     - Frontend ESLint: 0 errors, 0 warnings.
+     - Frontend Build: `vite build` completed cleanly in 8.01s (88 modules transformed).

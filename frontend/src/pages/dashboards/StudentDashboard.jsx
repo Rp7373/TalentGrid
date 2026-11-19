@@ -10,6 +10,7 @@ import ProjectCard from '../../components/projects/ProjectCard';
 import useToast from '../../hooks/useToast';
 import useAuth from '../../hooks/useAuth';
 import { getStudentProfile } from '../../services/profile.service';
+import { getRecommendedProjects, getMarketplaceProjects } from '../../services/project.service';
 
 export default function StudentDashboard() {
   const { user: authUser } = useAuth();
@@ -17,18 +18,27 @@ export default function StudentDashboard() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [profileData, setProfileData] = useState(null);
   const [completion, setCompletion] = useState(null);
+  const [recommendedProjects, setRecommendedProjects] = useState([]);
+  const [recentProjects, setRecentProjects] = useState([]);
 
   useEffect(() => {
-    async function loadProfile() {
+    async function loadData() {
       try {
-        const data = await getStudentProfile();
-        setProfileData(data.user);
-        setCompletion(data.completion);
+        const [profData, recData, recentData] = await Promise.all([
+          getStudentProfile(),
+          getRecommendedProjects().catch(() => ({ projects: [] })),
+          getMarketplaceProjects({ limit: 3, sort: 'newest' }).catch(() => ({ projects: [] })),
+        ]);
+
+        setProfileData(profData.user);
+        setCompletion(profData.completion);
+        if (recData.projects) setRecommendedProjects(recData.projects);
+        if (recentData.projects) setRecentProjects(recentData.projects);
       } catch {
         // Fallback to authUser if offline
       }
     }
-    loadProfile();
+    loadData();
   }, []);
 
   const sampleOpportunities = [
@@ -221,24 +231,24 @@ export default function StudentDashboard() {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Recommended Projects</h2>
+              <h2 className="text-base font-bold text-slate-800">Recommended Projects for You</h2>
               <p className="text-xs text-slate-500">
-                Opportunities matching your verified skills (React, Node.js, Web Development).
+                Opportunities matching your verified skills{' '}
+                {currentUser?.studentProfile?.skills?.length > 0 &&
+                  `(${currentUser.studentProfile.skills.slice(0, 3).join(', ')})`}
               </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => showToast({ type: 'info', message: 'Full project marketplace catalog will be loaded in Phase 4.' })}
-            >
-              Browse All
-            </Button>
+            <Link to="/projects">
+              <Button variant="outline" size="sm">
+                Browse Marketplace →
+              </Button>
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {sampleOpportunities.map((opp) => (
+            {(recommendedProjects.length > 0 ? recommendedProjects : sampleOpportunities).map((opp) => (
               <ProjectCard
-                key={opp.id}
+                key={opp._id || opp.id}
                 project={opp}
                 onApply={handleApplyClick}
               />
@@ -246,7 +256,32 @@ export default function StudentDashboard() {
           </div>
         </div>
 
-        {/* 4. Recent Activity & Applications Table */}
+        {/* 4. Recently Published Marketplace Listings */}
+        {recentProjects.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-slate-800">Recently Published Opportunities</h2>
+                <p className="text-xs text-slate-500">New projects recently published to the marketplace.</p>
+              </div>
+              <Link to="/projects" className="text-xs text-blue-600 hover:underline font-semibold">
+                View All Opportunities →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {recentProjects.map((proj) => (
+                <ProjectCard
+                  key={proj._id}
+                  project={proj}
+                  onApply={handleApplyClick}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 5. Recent Activity & Applications Table */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
