@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import DashboardLayout from '../../layouts/DashboardLayout';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
@@ -7,10 +8,28 @@ import Modal from '../../components/common/Modal';
 import StatsCard from '../../components/common/StatsCard';
 import ApplicationCard from '../../components/applications/ApplicationCard';
 import useToast from '../../hooks/useToast';
+import useAuth from '../../hooks/useAuth';
+import { getBusinessProfile } from '../../services/profile.service';
 
 export default function BusinessDashboard() {
+  const { user: authUser } = useAuth();
   const { showToast } = useToast();
   const [postModalOpen, setPostModalOpen] = useState(false);
+  const [profileData, setProfileData] = useState(null);
+  const [completion, setCompletion] = useState(null);
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const data = await getBusinessProfile();
+        setProfileData(data.user);
+        setCompletion(data.completion);
+      } catch {
+        // Fallback gracefully
+      }
+    }
+    loadData();
+  }, []);
 
   const publishedProjects = [
     {
@@ -91,41 +110,74 @@ export default function BusinessDashboard() {
     });
   };
 
+  const currentUser = profileData || authUser;
+  const bp = currentUser?.businessProfile || {};
+  const completionPercentage = completion?.percentage ?? 75;
+
   return (
     <DashboardLayout
       role="business"
-      userName="Vikram Sharma"
-      userSubtitle="InnovateTech Pvt. Ltd. • Business Client"
+      userName={currentUser?.name || 'Business Client'}
+      userSubtitle={`${bp.companyName || 'Organization'} • Business Employer`}
     >
       <div className="space-y-6">
-        {/* 1. Welcome & Actions Header */}
-        <div className="bg-white rounded-lg border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
+        {/* 1. Welcome & Actions Header with Profile Completion */}
+        <div className="bg-white rounded-lg border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-800">
-                InnovateTech Portal
+                {bp.companyName || 'Business Portal'}
               </h1>
-              <Badge variant="secondary" size="sm">
-                Verified Business
+              <Badge variant="primary" size="sm">
+                {bp.industry || 'Employer'}
               </Badge>
             </div>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Publish project requirements, evaluate university talent proposals, and collaborate with developers.
+            <p className="text-xs sm:text-sm text-slate-500 max-w-xl">
+              Representative: {currentUser?.name || 'Contact Officer'} • Publish project requirements, evaluate university talent proposals, and collaborate with developers.
             </p>
+            <div className="flex items-center gap-2 pt-2">
+              <Link to="/business/profile">
+                <Button variant="outline" size="sm">View Organization Profile</Button>
+              </Link>
+              <Link to="/business/profile/edit">
+                <Button variant="outline" size="sm">Edit Profile</Button>
+              </Link>
+            </div>
           </div>
 
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setPostModalOpen(true)}
-            leftIcon={
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-              </svg>
-            }
-          >
-            Post New Project
-          </Button>
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            {/* Profile Completion Indicator */}
+            <div className="bg-slate-50 rounded-md p-3 border border-slate-200 min-w-[200px] space-y-1.5">
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-600 font-medium">Profile Score</span>
+                <span className="font-bold text-blue-600">{completionPercentage}% Complete</span>
+              </div>
+              <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-blue-600 h-2 rounded-full transition-all duration-500"
+                  style={{ width: `${completionPercentage}%` }}
+                />
+              </div>
+              <p className="text-[11px] text-slate-500">
+                {completion?.missingFields?.length > 0
+                  ? `Missing: ${completion.missingFields[0]}`
+                  : 'Organization profile completed!'}
+              </p>
+            </div>
+
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => setPostModalOpen(true)}
+              leftIcon={
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                </svg>
+              }
+            >
+              Post a Project
+            </Button>
+          </div>
         </div>
 
         {/* 2. Statistics Cards */}

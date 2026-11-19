@@ -23,7 +23,7 @@ The development of TalentGrid follows this sequential roadmap:
 - **Phase 0 – Project Foundation** *(Completed & Audited)*
 - **Phase 1 – Frontend UI Foundation** *(Completed)*
 - **Phase 2 – Authentication and Authorization** *(Completed & Verified)*
-- **Phase 3 – Profiles and University Verification** *(Upcoming)*
+- **Phase 3 – Profiles and University Verification** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 4 – Project Marketplace** *(Upcoming)*
 - **Phase 5 – Application Management** *(Upcoming)*
 - **Phase 6 – Collaboration and Notifications** *(Upcoming)*
@@ -241,7 +241,44 @@ All endpoints are prefixed with `/api/auth`:
 
 ---
 
-## 8. Running the Application
+## 8. Profiles & University Verification (Phase 3)
+
+TalentGrid implements role-specific profile management and a database-backed student university verification workflow.
+
+### Profile Capabilities
+- **Student Profile (`/student/profile`, `/student/profile/edit`):** Academic details, skills management (add/remove tags), biography, external links (GitHub, LinkedIn, Portfolio), dynamic completion indicator, and verification credential status.
+- **Business Profile (`/business/profile`, `/business/profile/edit`):** Company name, industry, company size, headquarters, website, organization description, and representative contact information.
+- **University Profile (`/university/profile`, `/university/profile/edit`):** Institution name, code, category, department, location, website, and verification queue summary.
+
+### University Verification Workflow
+1. **Submission (`/student/verification`):** Authenticated students submit their university, registration number, programme, department, and cohort years. Only one active `Pending` request is allowed per student.
+2. **Institutional Queue (`/university/verifications`):** Authorized university verifiers view pending submissions strictly scoped to their institution.
+3. **Decision & Audit:**
+   - **Approve:** Updates the student record to `isVerified: true` and awards an official "Verified Student" academic badge.
+   - **Reject:** Requires a mandatory rejection reason to provide actionable feedback to the student, who may then submit a corrected request.
+   - **Institutional Boundary Security:** The backend blocks attempts by any university officer to process verification requests belonging to another institution (`403 Forbidden`).
+
+### Profile & Verification Endpoints
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/profiles/student/me` | Student | Get student profile and dynamic completion metrics |
+| `PUT` | `/api/profiles/student/me` | Student | Update student bio, academic info, skills, and links |
+| `GET` | `/api/profiles/business/me` | Business | Get business organization profile and completion |
+| `PUT` | `/api/profiles/business/me` | Business | Update organization details, industry, and contact info |
+| `GET` | `/api/profiles/university/me` | University | Get university profile and pending request count |
+| `PUT` | `/api/profiles/university/me` | University | Update institutional details and campus location |
+| `POST` | `/api/verification/requests` | Student | Submit academic verification request |
+| `GET` | `/api/verification/requests/me` | Student | View student's verification request history and feedback |
+| `GET` | `/api/verification/requests/pending` | University | View pending verification requests for verifier's institution |
+| `GET` | `/api/verification/requests` | University | List institution requests (supports `?status=` filter) |
+| `GET` | `/api/verification/requests/:id` | Student/University | View specific verification request details |
+| `PATCH` | `/api/verification/requests/:id/approve` | University | Approve student verification request |
+| `PATCH` | `/api/verification/requests/:id/reject` | University | Reject verification request with mandatory reason |
+
+---
+
+## 9. Running the Application
 
 ### Start Backend Server
 From the `backend/` directory:
@@ -270,7 +307,7 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 ---
 
-## 9. Database Setup Instructions
+## 10. Database Setup Instructions
 
 1. **Using MongoDB Atlas (Recommended):**
    - Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
@@ -289,7 +326,7 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 ---
 
-## 10. Comprehensive Documentation
+## 11. Comprehensive Documentation
 
 - [Academic Requirements Matrix (15 CA3 Criteria)](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/ACADEMIC_REQUIREMENTS.md)
 - [Chronological Development Log](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/DEVELOPMENT_LOG.md)
@@ -299,7 +336,7 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 ---
 
-## 11. Academic Context
+## 12. Academic Context
 - **Academic Course:** CAP646 (Project Report – CA3)
 - **Programme:** Master of Computer Applications (MCA)
 - **Department:** School of Computer Applications, Lovely Professional University

@@ -126,3 +126,43 @@ Cookie-based authentication requires explicit CSRF (Cross-Site Request Forgery) 
 5. **Session Invalidation:**
    - Explicit logout (`POST /api/auth/logout`) clears the authentication cookie with `expires: new Date(0)`.
    - Registration endpoints also clear any residual cookie so unauthenticated states are strictly maintained after sign-up.
+
+---
+
+## 5. Profiles & University Verification Architecture (Phase 3)
+
+### 5.1 Verification Workflow State Machine
+The verification subsystem connects students with university verification officers through a managed state machine:
+
+```
+                  ┌──────────────────────┐
+                  │    Not Submitted     │
+                  └──────────┬───────────┘
+                             │ Student submits request
+                             ▼
+                  ┌──────────────────────┐
+       ┌──────────┤       Pending        │◄─────────┐
+       │          └──────────┬───────────┘          │ Student re-submits
+       │ Verifier approves   │ Verifier rejects     │ with corrections
+       ▼                     ▼                      │
+┌──────────────┐      ┌──────────────┐              │
+│   Approved   │      │   Rejected   ├──────────────┘
+│(isVerified)  │      │(with reason) │
+└──────────────┘      └──────────────┘
+```
+
+1. **Submission Constraints:**
+   - A student can only have one active `Pending` request at any time.
+   - If a request is `Approved`, further verification submissions are blocked.
+   - If a request is `Rejected`, the student can view the specific feedback reason provided by the university verifier and submit a corrected request.
+
+2. **Institutional Isolation & Boundary Enforcement:**
+   - University verifiers are scoped to their institution (`institutionName`).
+   - A verifier at "Lovely Professional University" can only view, approve, or reject verification requests filed for "Lovely Professional University".
+   - Attempts to process requests belonging to another institution are intercepted and rejected with `403 Forbidden`.
+
+3. **Dynamic Profile Completion Engine:**
+   - The platform calculates weighted completion metrics in real time:
+     - **Student Profile:** Full Name (10%), Bio (15%), University & Dept (15%), Programme & Cohort (15%), Skills (20%), Links (15%), Verified Credentials (10%).
+     - **Business Profile:** Contact Person (15%), Company Name (20%), Industry (15%), Size (15%), Location (15%), Description (10%), Website (10%).
+     - **University Profile:** Officer Name (15%), Institution Name (25%), Code (15%), Type (15%), Department (15%), Location/Description (15%).

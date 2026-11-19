@@ -7,6 +7,8 @@ dotenv.config();
 
 const healthRoutes = require('./routes/health.routes');
 const authRoutes = require('./routes/auth.routes');
+const profileRoutes = require('./routes/profile.routes');
+const verificationRoutes = require('./routes/verification.routes');
 const cookieParser = require('./middleware/cookieParser');
 const errorHandler = require('./middleware/errorHandler');
 const notFoundHandler = require('./middleware/notFoundHandler');
@@ -58,6 +60,8 @@ app.get('/', (req, res) => {
 // Mount API routes
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/profiles', profileRoutes);
+app.use('/api/verification', verificationRoutes);
 
 // Catch 404 for unknown routes
 app.use(notFoundHandler);

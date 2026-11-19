@@ -13,7 +13,7 @@
 - **Phase 0:** Project Foundation *(Completed & Audited)*
 - **Phase 1:** Clean University UI/UX Foundation *(Completed)*
 - **Phase 2:** Authentication and Authorization *(Completed & Audited)*
-- **Phase 3:** Profiles and University Verification *(Upcoming)*
+- **Phase 3:** Profiles and University Verification *(Completed & Verified on MongoDB Atlas)*
 - **Phase 4:** Project Marketplace *(Upcoming)*
 - **Phase 5:** Application Management *(Upcoming)*
 - **Phase 6:** Collaboration and Notifications *(Upcoming)*
@@ -101,3 +101,44 @@
      - 35 automated unit & isolation assertions passing.
      - Production build: `vite build` completed cleanly (69 modules transformed).
      - ESLint: 0 errors, 0 warnings.
+
+---
+
+### Phase 3: User Profiles and University Verification
+- **Date:** 2026-11-20
+- **Status:** Completed & Verified on MongoDB Atlas (PASS)
+- **Database Status:** Connected to live MongoDB Atlas cluster; all persistence operations verified.
+- **Objectives & Deliverables:**
+  1. **User Schema Extensions (`backend/src/models/User.js`):**
+     - Enriched `studentProfile` with `admissionYear`, `graduationYear`, `skills` array, `bio`, `profilePhoto`, `githubUrl`, `portfolioUrl`, `linkedinUrl`, `verificationStatus` enum (`['Not Submitted', 'Pending', 'Approved', 'Rejected']`), `verificationRejectionReason`, `verifiedAt`, and `verifiedBy` ObjectId reference.
+     - Enriched `businessProfile` with `companyName`, `contactPerson`, `industry`, `companySize`, `website`, `description`, `location`, `logoUrl`, and `isVerified`.
+     - Enriched `universityProfile` with `institutionName`, `institutionCode`, `institutionType`, `department`, `facultyName`, `contactPerson`, `website`, `location`, `description`, and `isAuthorized`.
+  2. **Verification Request Model (`backend/src/models/VerificationRequest.js`):**
+     - Mongoose model capturing `student` (ObjectId ref User), `studentName`, `studentEmail`, `institutionName`, `registrationNumber`, `programme`, `department`, `admissionYear`, `graduationYear`, `status` (`Pending`, `Approved`, `Rejected`), `reviewedBy` (ObjectId ref User), `reviewedByName`, `reviewedAt`, `rejectionReason`, and timestamps.
+     - Compound indexes on `{ institutionName: 1, status: 1 }` and `{ student: 1, status: 1 }`.
+  3. **Profile Completion Algorithm (`backend/src/utils/profileCompletion.js`):**
+     - Weighted percentage calculator for Student (100%), Business (100%), and University (100%) profiles with real-time missing field tracking.
+  4. **Backend REST Endpoints (`backend/src/routes/profile.routes.js` & `verification.routes.js`):**
+     - `GET /api/profiles/student/me`: Retrieves student profile and completion metrics.
+     - `PUT /api/profiles/student/me`: Validates and updates student fields (disallows modifying verification status or email directly).
+     - `GET /api/profiles/business/me` & `PUT /api/profiles/business/me`: Manages employer organization profile.
+     - `GET /api/profiles/university/me` & `PUT /api/profiles/university/me`: Manages institutional verifier profile.
+     - `POST /api/verification/requests`: Student submits verification request; enforces single active pending request rule.
+     - `GET /api/verification/requests/me`: Student views their verification history and rejection reasons.
+     - `GET /api/verification/requests/pending`: University views its pending verification queue.
+     - `GET /api/verification/requests`: Filterable requests for the authorized institution.
+     - `GET /api/verification/requests/:id`: Detailed record view with role ownership enforcement.
+     - `PATCH /api/verification/requests/:id/approve`: University verifier approves request; sets student `isVerified = true` and updates audit trail.
+     - `PATCH /api/verification/requests/:id/reject`: University verifier rejects request with mandatory reason; updates student profile.
+  5. **Frontend Service & Page Implementation (`frontend/src/`):**
+     - Native Fetch services: `profile.service.js` and `verification.service.js` with `credentials: 'include'`.
+     - Views: `StudentProfilePage.jsx`, `EditStudentProfilePage.jsx`, `StudentVerificationPage.jsx`.
+     - Views: `BusinessProfilePage.jsx`, `EditBusinessProfilePage.jsx`.
+     - Views: `UniversityProfilePage.jsx`, `EditUniversityProfilePage.jsx`, `UniversityVerificationPage.jsx`.
+     - Integrated profile completion indicators, verification status badges, and direct navigation links in `StudentDashboard.jsx`, `BusinessDashboard.jsx`, and `UniversityDashboard.jsx`.
+     - Updated `Sidebar.jsx` with direct routes to profiles and verification queues.
+  6. **Live MongoDB Atlas Verification:**
+     - 15-point automated integration test suite verified on live MongoDB Atlas: 34/34 assertions passing (100%).
+     - Verified duplicate request prevention (`409 Conflict`), cross-institutional barrier enforcement (`403 Forbidden`), and persistent database state across simulated restarts.
+     - Frontend ESLint: 0 errors, 0 warnings.
+     - Frontend Build: `vite build` completed cleanly (82 modules transformed in 5.67s).

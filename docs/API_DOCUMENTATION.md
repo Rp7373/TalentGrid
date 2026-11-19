@@ -235,3 +235,117 @@ Admins are securely provisioned via the backend utility:
 ```bash
 ADMIN_EMAIL=admin@talentgrid.local ADMIN_PASSWORD=StrongPassword123! npm run seed:admin
 ```
+
+---
+
+## 4. Profile Management Endpoints (`/api/profiles`)
+
+All profile endpoints require active authentication and apply strict role-based access control.
+
+### 4.1 Student Profile Retrieval
+- **Endpoint:** `GET /api/profiles/student/me`
+- **Access:** Private (`student` only)
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "user": {
+    "_id": "673cf2b4...",
+    "name": "Rohan Sharma",
+    "email": "rohan@lpu.in",
+    "role": "student",
+    "studentProfile": {
+      "university": "Lovely Professional University",
+      "department": "Computer Science & Engineering",
+      "programme": "B.Tech CSE",
+      "registrationNumber": "12519920",
+      "skills": ["React", "Node.js", "MongoDB"],
+      "bio": "Passionate full-stack developer.",
+      "isVerified": true,
+      "verificationStatus": "Approved"
+    }
+  },
+  "completion": {
+    "percentage": 100,
+    "missingFields": []
+  }
+}
+```
+
+### 4.2 Student Profile Update
+- **Endpoint:** `PUT /api/profiles/student/me`
+- **Access:** Private (`student` only)
+- **Request Body:**
+```json
+{
+  "name": "Rohan Sharma",
+  "university": "Lovely Professional University",
+  "department": "Computer Science & Engineering",
+  "programme": "B.Tech CSE",
+  "graduationYear": 2026,
+  "skills": ["React", "Node.js", "MongoDB", "Express", "Tailwind CSS"],
+  "bio": "Full-stack developer focused on university collaborations.",
+  "githubUrl": "https://github.com/rohan-sharma",
+  "linkedinUrl": "https://linkedin.com/in/rohan-sharma"
+}
+```
+- **Response (200 OK):** Returns updated user object and recomputed completion score.
+
+### 4.3 Business Organization Profile
+- **Endpoint:** `GET /api/profiles/business/me` & `PUT /api/profiles/business/me`
+- **Access:** Private (`business` only)
+- **Update Payload:** `companyName`, `industry`, `companySize`, `website`, `description`, `location`, `name` (contact person).
+
+### 4.4 University Institutional Profile
+- **Endpoint:** `GET /api/profiles/university/me` & `PUT /api/profiles/university/me`
+- **Access:** Private (`university` only)
+- **Response:** Returns institution profile, completion percentage, and count of pending student verification requests.
+
+---
+
+## 5. University Verification Workflow Endpoints (`/api/verification`)
+
+### 5.1 Submit Verification Request
+- **Endpoint:** `POST /api/verification/requests`
+- **Access:** Private (`student` only)
+- **Request Body:**
+```json
+{
+  "institutionName": "Lovely Professional University",
+  "registrationNumber": "12519920",
+  "programme": "B.Tech CSE",
+  "department": "School of Computer Science",
+  "admissionYear": 2022,
+  "graduationYear": 2026
+}
+```
+- **Response (201 Created):** Creates verification request with status `"Pending"`.
+- **Constraint:** Returns `409 Conflict` if the student already has an active pending request or is already verified.
+
+### 5.2 Student Verification Requests History
+- **Endpoint:** `GET /api/verification/requests/me`
+- **Access:** Private (`student` only)
+- **Description:** Returns all historical requests submitted by the student, along with approval dates and rejection reasons.
+
+### 5.3 University Pending Queue
+- **Endpoint:** `GET /api/verification/requests/pending`
+- **Access:** Private (`university` only)
+- **Description:** Returns pending verification requests scoped to the authenticated verifier's `institutionName`.
+
+### 5.4 University Request Decision: Approve
+- **Endpoint:** `PATCH /api/verification/requests/:id/approve`
+- **Access:** Private (`university` only)
+- **Security:** Verifies that the verifier's `institutionName` strictly matches the request's `institutionName` (returns `403 Forbidden` on mismatch).
+- **Effect:** Sets request status to `"Approved"` and updates student user profile `isVerified = true` and `verificationStatus = "Approved"`.
+
+### 5.5 University Request Decision: Reject
+- **Endpoint:** `PATCH /api/verification/requests/:id/reject`
+- **Access:** Private (`university` only)
+- **Request Body:**
+```json
+{
+  "reason": "Registration number does not match current enrollment records for the 2022 cohort."
+}
+```
+- **Validation:** `reason` is mandatory (min 5 characters).
+- **Effect:** Sets request status to `"Rejected"`, stores rejection reason, and updates student profile with feedback.

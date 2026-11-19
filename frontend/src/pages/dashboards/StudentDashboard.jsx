@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import DashboardLayout from '../../layouts/DashboardLayout';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
@@ -7,10 +8,28 @@ import Modal from '../../components/common/Modal';
 import StatsCard from '../../components/common/StatsCard';
 import ProjectCard from '../../components/projects/ProjectCard';
 import useToast from '../../hooks/useToast';
+import useAuth from '../../hooks/useAuth';
+import { getStudentProfile } from '../../services/profile.service';
 
 export default function StudentDashboard() {
+  const { user: authUser } = useAuth();
   const { showToast } = useToast();
   const [selectedProject, setSelectedProject] = useState(null);
+  const [profileData, setProfileData] = useState(null);
+  const [completion, setCompletion] = useState(null);
+
+  useEffect(() => {
+    async function loadProfile() {
+      try {
+        const data = await getStudentProfile();
+        setProfileData(data.user);
+        setCompletion(data.completion);
+      } catch {
+        // Fallback to authUser if offline
+      }
+    }
+    loadProfile();
+  }, []);
 
   const sampleOpportunities = [
     {
@@ -91,40 +110,79 @@ export default function StudentDashboard() {
     });
   };
 
+  const currentUser = profileData || authUser;
+  const isVerified = currentUser?.studentProfile?.isVerified || currentUser?.studentProfile?.verificationStatus === 'Approved';
+  const verificationStatus = currentUser?.studentProfile?.verificationStatus || 'Not Submitted';
+  const completionPercentage = completion?.percentage ?? (isVerified ? 90 : 70);
+
   return (
     <DashboardLayout
       role="student"
-      userName="Ananya Patel"
-      userSubtitle="MCA Candidate • Lovely Professional University"
+      userName={currentUser?.name || 'Student'}
+      userSubtitle={`${currentUser?.studentProfile?.programme || 'Student Candidate'} • ${currentUser?.studentProfile?.university || 'Academic Institution'}`}
     >
       <div className="space-y-6">
-        {/* 1. Welcome Section */}
+        {/* 1. Welcome Section with Live Profile and Verification Status */}
         <div className="bg-white rounded-lg border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-800">
-                Welcome back, Ananya!
+                Welcome back, {currentUser?.name?.split(' ')[0] || 'Student'}!
               </h1>
-              <Badge variant="success" size="sm" dot>
-                Verified Student
-              </Badge>
+              {isVerified ? (
+                <Badge variant="success" size="sm" dot>
+                  Verified Student
+                </Badge>
+              ) : verificationStatus === 'Pending' ? (
+                <Badge variant="warning" size="sm" dot>
+                  Verification Pending
+                </Badge>
+              ) : verificationStatus === 'Rejected' ? (
+                <Badge variant="danger" size="sm">
+                  Verification Rejected
+                </Badge>
+              ) : (
+                <Badge variant="secondary" size="sm">
+                  Unverified
+                </Badge>
+              )}
             </div>
             <p className="text-xs sm:text-sm text-slate-500 max-w-xl">
-              Lovely Professional University has verified your academic enrollment. Your verified badge is displayed on every project proposal you submit.
+              {isVerified
+                ? `${currentUser?.studentProfile?.university || 'Your university'} has verified your academic enrollment. Your verified badge is displayed on every project proposal you submit.`
+                : 'Complete your profile and submit a verification request to certify your university credentials for clients.'}
             </p>
+            <div className="flex items-center gap-2 pt-2">
+              <Link to="/student/profile">
+                <Button variant="outline" size="sm">View Profile</Button>
+              </Link>
+              <Link to="/student/profile/edit">
+                <Button variant="outline" size="sm">Edit Profile</Button>
+              </Link>
+              <Link to="/student/verification">
+                <Button variant="primary" size="sm">
+                  {isVerified ? 'Verification Details' : 'Request Verification'}
+                </Button>
+              </Link>
+            </div>
           </div>
 
-          {/* Simple Profile Strength Bar */}
+          {/* Profile Strength Bar */}
           <div className="bg-slate-50 rounded-md p-3 border border-slate-200 min-w-[220px] space-y-1.5">
             <div className="flex justify-between items-center text-xs">
               <span className="text-slate-600 font-medium">Profile Strength</span>
-              <span className="font-bold text-blue-600">85% Complete</span>
+              <span className="font-bold text-blue-600">{completionPercentage}% Complete</span>
             </div>
             <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-              <div className="bg-blue-600 h-2 rounded-full w-[85%]" />
+              <div
+                className="bg-blue-600 h-2 rounded-full transition-all duration-500"
+                style={{ width: `${completionPercentage}%` }}
+              />
             </div>
             <p className="text-[11px] text-slate-500">
-              Add your GitHub repository links to reach 100%.
+              {completion?.missingFields?.length > 0
+                ? `Missing: ${completion.missingFields[0]}`
+                : 'Your student profile is thoroughly completed!'}
             </p>
           </div>
         </div>

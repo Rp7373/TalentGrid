@@ -9,6 +9,14 @@ import StudentDashboard from '../pages/dashboards/StudentDashboard';
 import BusinessDashboard from '../pages/dashboards/BusinessDashboard';
 import UniversityDashboard from '../pages/dashboards/UniversityDashboard';
 import AdminDashboard from '../pages/dashboards/AdminDashboard';
+import StudentProfilePage from '../pages/profiles/StudentProfilePage';
+import EditStudentProfilePage from '../pages/profiles/EditStudentProfilePage';
+import BusinessProfilePage from '../pages/profiles/BusinessProfilePage';
+import EditBusinessProfilePage from '../pages/profiles/EditBusinessProfilePage';
+import UniversityProfilePage from '../pages/profiles/UniversityProfilePage';
+import EditUniversityProfilePage from '../pages/profiles/EditUniversityProfilePage';
+import StudentVerificationPage from '../pages/verification/StudentVerificationPage';
+import UniversityVerificationPage from '../pages/verification/UniversityVerificationPage';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 
 export default function AppRoutes() {
@@ -32,6 +40,31 @@ export default function AppRoutes() {
         }
       />
       <Route
+        path="/student/profile"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/profile/edit"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <EditStudentProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/verification"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentVerificationPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
         path="/business/dashboard"
         element={
           <ProtectedRoute allowedRoles={['business']}>
@@ -40,6 +73,23 @@ export default function AppRoutes() {
         }
       />
       <Route
+        path="/business/profile"
+        element={
+          <ProtectedRoute allowedRoles={['business']}>
+            <BusinessProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/business/profile/edit"
+        element={
+          <ProtectedRoute allowedRoles={['business']}>
+            <EditBusinessProfilePage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
         path="/university/dashboard"
         element={
           <ProtectedRoute allowedRoles={['university']}>
@@ -47,6 +97,31 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/university/profile"
+        element={
+          <ProtectedRoute allowedRoles={['university']}>
+            <UniversityProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/university/profile/edit"
+        element={
+          <ProtectedRoute allowedRoles={['university']}>
+            <EditUniversityProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/university/verifications"
+        element={
+          <ProtectedRoute allowedRoles={['university']}>
+            <UniversityVerificationPage />
+          </ProtectedRoute>
+        }
+      />
+
       <Route
         path="/admin/dashboard"
         element={
