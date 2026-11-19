@@ -498,3 +498,361 @@ const applicationSchema = new mongoose.Schema(
    - `reviewNotes` is populated exclusively for the business project owner; it is deleted or excluded (`.select('-reviewNotes')`) in student responses to safeguard internal hiring deliberation.
 6. **Project Opening Limits & Capacity Protection:**
    - When an application transitions to `Accepted`, the system counts existing accepted applications for `project`. If `acceptedCount >= project.openings`, further acceptances are rejected with `400 Bad Request`.
+
+
+---
+
+## 5. Engagement Collection (`engagements`)
+
+The `Engagement` model represents active collaboration contracts initialized when a business accepts a student's project application.
+
+### Schema Definition
+```javascript
+const engagementSchema = new mongoose.Schema(
+  {
+    project: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Project',
+      required: [true, 'Project reference is required'],
+    },
+    application: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Application',
+      required: [true, 'Application reference is required'],
+      unique: true, // Guarantees 1 engagement per accepted application
+    },
+    student: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Student reference is required'],
+      index: true,
+    },
+    business: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Business reference is required'],
+      index: true,
+    },
+    title: {
+      type: String,
+      required: [true, 'Engagement title is required'],
+      trim: true,
+      maxlength: [150, 'Engagement title cannot exceed 150 characters'],
+    },
+    description: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [5000, 'Description cannot exceed 5000 characters'],
+    },
+    startDate: {
+      type: Date,
+      default: Date.now,
+    },
+    expectedCompletionDate: {
+      type: Date,
+    },
+    agreedBudget: {
+      type: Number,
+      required: [true, 'Agreed budget is required'],
+      min: [0, 'Agreed budget cannot be negative'],
+    },
+    status: {
+      type: String,
+      enum: ['Active', 'On Hold', 'Completed', 'Cancelled'],
+      default: 'Active',
+      index: true,
+    },
+    completionPercentage: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: 0,
+    },
+    completedAt: { type: Date },
+    cancelledAt: { type: Date },
+    cancellationReason: { type: String, trim: true, default: '' },
+  },
+  {
+    timestamps: true,
+  }
+);
+```
+
+### Constraints & Indexes
+- **Unique Application Constraint:** `application: { unique: true }` guarantees idempotency. Retrying an acceptance call cannot create duplicate engagement workspaces.
+- **Compound Performance Indexes:**
+  - `{ student: 1, status: 1 }`: Fast retrieval of active engagements in the student dashboard.
+  - `{ business: 1, status: 1 }`: Rapid querying of business client workspaces.
+  - `{ project: 1 }`: Linking original marketplace listings with workspaces.
+
+---
+
+## 6. Milestone Collection (`milestones`)
+
+Structured delivery phases created by the business client.
+
+### Schema Definition
+```javascript
+const milestoneSchema = new mongoose.Schema(
+  {
+    engagement: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Engagement',
+      required: [true, 'Engagement reference is required'],
+      index: true,
+    },
+    title: {
+      type: String,
+      required: [true, 'Milestone title is required'],
+      trim: true,
+      minlength: [3, 'Milestone title must be at least 3 characters'],
+      maxlength: [150, 'Milestone title cannot exceed 150 characters'],
+    },
+    description: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [2000, 'Description cannot exceed 2000 characters'],
+    },
+    sequenceNumber: {
+      type: Number,
+      required: [true, 'Sequence number is required'],
+      min: [1, 'Sequence number must be at least 1'],
+    },
+    startDate: { type: Date },
+    dueDate: {
+      type: Date,
+      required: [true, 'Milestone due date is required'],
+    },
+    status: {
+      type: String,
+      enum: ['Not Started', 'In Progress', 'Submitted', 'Approved', 'Revision Requested'],
+      default: 'Not Started',
+      index: true,
+    },
+    completionPercentage: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: 0,
+    },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Creator reference is required'],
+    },
+    approvedAt: { type: Date },
+  },
+  {
+    timestamps: true,
+  }
+);
+```
+
+### Constraints & Indexes
+- **Compound Sequence Index:** `{ engagement: 1, sequenceNumber: 1 }` guarantees orderly sequential retrieval.
+- **Status Filter Index:** `{ engagement: 1, status: 1 }` enables fast checks for pending/unapproved milestones.
+
+---
+
+## 7. Task Collection (`tasks`)
+
+Actionable sprint tasks created by the client and executed by the student contractor.
+
+### Schema Definition
+```javascript
+const taskSchema = new mongoose.Schema(
+  {
+    engagement: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Engagement',
+      required: [true, 'Engagement reference is required'],
+      index: true,
+    },
+    milestone: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Milestone',
+      index: true,
+    },
+    title: {
+      type: String,
+      required: [true, 'Task title is required'],
+      trim: true,
+      minlength: [2, 'Task title must be at least 2 characters'],
+      maxlength: [150, 'Task title cannot exceed 150 characters'],
+    },
+    description: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [2000, 'Description cannot exceed 2000 characters'],
+    },
+    assignedTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+    },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Creator reference is required'],
+    },
+    priority: {
+      type: String,
+      enum: ['Low', 'Medium', 'High'],
+      default: 'Medium',
+    },
+    status: {
+      type: String,
+      enum: ['Todo', 'In Progress', 'In Review', 'Completed'],
+      default: 'Todo',
+      index: true,
+    },
+    dueDate: { type: Date },
+    completedAt: { type: Date },
+  },
+  {
+    timestamps: true,
+  }
+);
+```
+
+### Kanban Query Optimization
+- `{ engagement: 1, status: 1 }`: Powers real-time grouping across the 4 kanban board columns.
+
+---
+
+## 8. Deliverable Collection (`deliverables`)
+
+Submitted milestone assets with complete revision tracking.
+
+### Schema Definition
+```javascript
+const deliverableRevisionSchema = new mongoose.Schema(
+  {
+    version: { type: Number, required: true },
+    submissionUrl: { type: String, required: true, trim: true },
+    description: { type: String, trim: true, default: '' },
+    feedback: { type: String, trim: true, default: '' },
+    status: {
+      type: String,
+      enum: ['Submitted', 'Approved', 'Revision Requested'],
+      default: 'Submitted',
+    },
+    submittedAt: { type: Date, default: Date.now },
+    reviewedAt: { type: Date },
+  },
+  { _id: false }
+);
+
+const deliverableSchema = new mongoose.Schema(
+  {
+    engagement: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Engagement',
+      required: [true, 'Engagement reference is required'],
+      index: true,
+    },
+    milestone: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Milestone',
+      required: [true, 'Milestone reference is required'],
+      index: true,
+    },
+    submittedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Submitter reference is required'],
+    },
+    title: {
+      type: String,
+      required: [true, 'Deliverable title is required'],
+      trim: true,
+      minlength: [3, 'Deliverable title must be at least 3 characters'],
+      maxlength: [150, 'Deliverable title cannot exceed 150 characters'],
+    },
+    description: { type: String, trim: true, default: '' },
+    submissionUrl: { type: String, required: true, trim: true },
+    feedback: { type: String, trim: true, default: '' },
+    status: {
+      type: String,
+      enum: ['Submitted', 'Approved', 'Revision Requested'],
+      default: 'Submitted',
+      index: true,
+    },
+    version: { type: Number, default: 1 },
+    revisions: [deliverableRevisionSchema],
+    submittedAt: { type: Date, default: Date.now },
+    reviewedAt: { type: Date },
+  },
+  {
+    timestamps: true,
+  }
+);
+```
+
+### Versioning Mechanism
+- Instead of overwriting previous records, when a student submits a revision, the current `submissionUrl`, `description`, `feedback`, and review timestamps are pushed into `revisions`.
+- `version` is incremented, and status resets to `Submitted`.
+
+---
+
+## 9. Notification Collection (`notifications`)
+
+Persistent in-app notification center for collaboration lifecycle events.
+
+### Schema Definition
+```javascript
+const notificationSchema = new mongoose.Schema(
+  {
+    recipient: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Recipient reference is required'],
+      index: true,
+    },
+    sender: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    engagement: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Engagement',
+      index: true,
+    },
+    type: {
+      type: String,
+      required: [true, 'Notification type is required'],
+      enum: [
+        'Milestone Created',
+        'Milestone Updated',
+        'Milestone Approved',
+        'Task Assigned',
+        'Task Status Changed',
+        'Deliverable Submitted',
+        'Deliverable Approved',
+        'Deliverable Revision Requested',
+        'Engagement Completed',
+        'Application Accepted',
+      ],
+      index: true,
+    },
+    title: { type: String, required: true, trim: true },
+    message: { type: String, required: true, trim: true },
+    relatedEntityType: {
+      type: String,
+      enum: ['Engagement', 'Milestone', 'Task', 'Deliverable', 'Application', 'Project', 'User'],
+    },
+    relatedEntityId: { type: mongoose.Schema.Types.ObjectId },
+    isRead: { type: Boolean, default: false, index: true },
+    readAt: { type: Date },
+  },
+  {
+    timestamps: true,
+  }
+);
+```
+
+### Unread Count & Query Index
+- `{ recipient: 1, isRead: 1, createdAt: -1 }`: Optimizes real-time unread badge counts and chronological notification feed rendering.

@@ -13,15 +13,19 @@ export default function Sidebar({
     student: [
       { label: 'Overview', to: '/student/dashboard', icon: '📊' },
       { label: 'Explore Projects', to: '/projects', icon: '🔍' },
+      { label: 'Active Engagements', to: '/engagements', icon: '🤝' },
+      { label: 'My Applications', to: '/student/applications', icon: '📑' },
+      { label: 'Notifications', to: '/notifications', icon: '🔔' },
       { label: 'My Profile', to: '/student/profile', icon: '👤' },
       { label: 'University Verification', to: '/student/verification', icon: '🛡️' },
-      { label: 'My Applications', to: '/student/applications', icon: '📑' },
       { label: 'Settings', to: '/student/dashboard#settings', icon: '⚙️' },
     ],
     business: [
       { label: 'Overview', to: '/business/dashboard', icon: '📊' },
+      { label: 'Active Engagements', to: '/engagements', icon: '🤝' },
       { label: 'My Projects', to: '/business/projects', icon: '💼' },
       { label: 'Received Proposals', to: '/business/applications', icon: '📥' },
+      { label: 'Notifications', to: '/notifications', icon: '🔔' },
       { label: 'Post a Project', to: '/business/projects/create', icon: '➕' },
       { label: 'Organization Profile', to: '/business/profile', icon: '🏢' },
       { label: 'Explore Marketplace', to: '/projects', icon: '🌐' },
@@ -30,6 +34,7 @@ export default function Sidebar({
     university: [
       { label: 'Overview', to: '/university/dashboard', icon: '📊' },
       { label: 'Student Verification', to: '/university/verifications', icon: '🛡️' },
+      { label: 'Notifications', to: '/notifications', icon: '🔔' },
       { label: 'Explore Opportunities', to: '/projects', icon: '🔍' },
       { label: 'University Profile', to: '/university/profile', icon: '🏛️' },
       { label: 'Verified Students', to: '/university/dashboard#students', icon: '🎓', badge: '142' },
@@ -37,6 +42,8 @@ export default function Sidebar({
     ],
     admin: [
       { label: 'Overview', to: '/admin/dashboard', icon: '📊' },
+      { label: 'Engagements', to: '/engagements', icon: '🤝' },
+      { label: 'Notifications', to: '/notifications', icon: '🔔' },
       { label: 'Users', to: '/admin/dashboard#users', icon: '👥' },
       { label: 'Businesses', to: '/admin/dashboard#businesses', icon: '🏢' },
       { label: 'Universities', to: '/admin/dashboard#universities', icon: '🏛️' },

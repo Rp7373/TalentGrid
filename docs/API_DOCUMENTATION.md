@@ -874,3 +874,223 @@ All profile endpoints require active authentication and apply strict role-based 
 }
 ```
 - **Response (200 OK):** Returns updated application document.
+
+
+---
+
+## 8. Collaboration & Engagement Workspace Endpoints (Phase 6)
+
+### 8.1 Get User Project Engagements
+- **Endpoint:** `GET /api/engagements`
+- **Access:** Private (`student` or `business`)
+- **Query Parameters:** `status` (`Active`, `On Hold`, `Completed`, `Cancelled`), `page`, `limit`
+- **Description:** Returns paginated engagements for the authenticated user with status breakdown counts.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "counts": {
+    "total": 3,
+    "active": 2,
+    "completed": 1,
+    "onHold": 0
+  },
+  "count": 3,
+  "data": [
+    {
+      "_id": "6aff78e53cc580820df26f15",
+      "title": "E-Commerce Microfrontend Architecture",
+      "status": "Active",
+      "completionPercentage": 50,
+      "agreedBudget": 20000,
+      "student": { "name": "Student Collab", "email": "student@lpu.in" },
+      "business": { "name": "Client Business", "businessProfile": { "companyName": "Apex Software Labs" } }
+    }
+  ]
+}
+```
+
+### 8.2 Get Engagement Workspace Details by ID
+- **Endpoint:** `GET /api/engagements/:id`
+- **Access:** Private (Authorized engagement participants or `admin`)
+- **Security:** Returns `403 Forbidden` if user is neither the assigned student nor employer business.
+- **Description:** Retrieves complete workspace details, dynamically recalculating completion percentage based on approved milestones.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "6aff78e53cc580820df26f15",
+    "title": "E-Commerce Microfrontend Architecture",
+    "description": "Comprehensive React & Node.js frontend workspace implementation.",
+    "status": "Active",
+    "completionPercentage": 50,
+    "agreedBudget": 20000,
+    "startDate": "2026-11-20T03:55:00.000Z",
+    "expectedCompletionDate": "2026-12-20T03:55:00.000Z"
+  },
+  "metrics": {
+    "milestonesTotal": 2,
+    "milestonesApproved": 1,
+    "tasksTotal": 4,
+    "tasksCompleted": 3,
+    "pendingDeliverables": 0,
+    "completionPercentage": 50
+  }
+}
+```
+
+### 8.3 Update Engagement Lifecycle Status
+- **Endpoint:** `PATCH /api/engagements/:id/status`
+- **Access:** Private (`business` role only)
+- **Description:** Changes lifecycle status (`Active`, `On Hold`, `Completed`, `Cancelled`).
+- **Validation:** Marking an engagement as `Completed` enforces that all configured milestones have been approved; returns `400 Bad Request` if unapproved milestones or deliverables remain.
+- **Response (200 OK):** Returns updated engagement with `status: "Completed"` and `completedAt` timestamp.
+
+### 8.4 Create Milestone
+- **Endpoint:** `POST /api/milestones`
+- **Access:** Private (`business` role only)
+- **Request Body:**
+```json
+{
+  "engagementId": "6aff78e53cc580820df26f15",
+  "title": "Sprint 1: UI Foundation & Layout",
+  "description": "Complete high-fidelity responsive header, sidebar, and dashboard grid.",
+  "sequenceNumber": 1,
+  "dueDate": "2026-11-27T00:00:00.000Z"
+}
+```
+- **Response (201 Created):** Returns created milestone document with `status: "Not Started"`. Emits in-app notification to student contractor.
+
+### 8.5 Get Milestones by Engagement
+- **Endpoint:** `GET /api/milestones/engagement/:engagementId`
+- **Access:** Private (Workspace participants only)
+- **Description:** Returns all milestones for the engagement sorted by `sequenceNumber` ascending.
+
+### 8.6 Update Milestone Status
+- **Endpoint:** `PATCH /api/milestones/:id/status`
+- **Access:** Private (`business` role only)
+- **Description:** Updates milestone status.
+- **Prerequisite Validation:** Marking a milestone as `Approved` requires a matching approved deliverable (`Deliverable.findOne({ milestone, status: 'Approved' })`). Returns `400 Bad Request` if attempted prematurely.
+
+### 8.7 Create Sprint Task
+- **Endpoint:** `POST /api/tasks`
+- **Access:** Private (`business` role only)
+- **Request Body:**
+```json
+{
+  "engagementId": "6aff78e53cc580820df26f15",
+  "milestoneId": "6aff78f6969251a4d3f0ea99",
+  "title": "Develop Responsive Navigation Drawer",
+  "description": "Implement accessible Tailwind CSS drawer with mobile toggle support.",
+  "priority": "High",
+  "dueDate": "2026-11-24T00:00:00.000Z"
+}
+```
+- **Response (201 Created):** Returns task document with `status: "Todo"`.
+
+### 8.8 Get Tasks by Engagement
+- **Endpoint:** `GET /api/tasks/engagement/:engagementId`
+- **Access:** Private (Workspace participants only)
+- **Query Parameters:** `status`, `priority`, `milestoneId`
+- **Response (200 OK):** Returns task array along with aggregated counts for each 4-column kanban status (`todo`, `inProgress`, `inReview`, `completed`).
+
+### 8.9 Update Task Progress Status
+- **Endpoint:** `PATCH /api/tasks/:id/status`
+- **Access:** Private (Workspace participants: Student contractor or Business client)
+- **Request Body:** `{ "status": "In Progress" }` (`Todo`, `In Progress`, `In Review`, `Completed`)
+- **Response (200 OK):** Returns updated task document.
+
+### 8.10 Submit Initial Milestone Deliverable
+- **Endpoint:** `POST /api/deliverables`
+- **Access:** Private (`student` role only, assigned contractor)
+- **Request Body:**
+```json
+{
+  "engagementId": "6aff78e53cc580820df26f15",
+  "milestoneId": "6aff78f6969251a4d3f0ea99",
+  "title": "Frontend Component Library v1",
+  "description": "Complete UI component implementation with documentation.",
+  "submissionUrl": "https://github.com/talentgrid/ecommerce-frontend/tree/v1.0.0"
+}
+```
+- **Response (201 Created):** Returns deliverable with `version: 1`, `status: "Submitted"`. Automatically updates milestone status to `Submitted` and notifies business employer.
+
+### 8.11 Review Milestone Deliverable
+- **Endpoint:** `PATCH /api/deliverables/:id/review`
+- **Access:** Private (`business` role only, employer client)
+- **Request Body:**
+```json
+{
+  "status": "Approved",
+  "feedback": "Contrast issues resolved. Excellent work!"
+}
+```
+- **Validation:**
+  - Status must be `Approved` or `Revision Requested`.
+  - Student self-approval rejected with `403 Forbidden`.
+  - If `Revision Requested`, feedback is mandatory.
+  - Upon approval, the linked milestone is automatically updated to `status: "Approved"` with `approvedAt` timestamp.
+- **Response (200 OK):** Returns updated deliverable and notifies student contractor.
+
+### 8.12 Submit Deliverable Revision
+- **Endpoint:** `POST /api/deliverables/:id/revisions`
+- **Access:** Private (`student` role only)
+- **Request Body:**
+```json
+{
+  "submissionUrl": "https://github.com/talentgrid/ecommerce-frontend/tree/v1.1.0-revised",
+  "description": "Updated button contrast ratios according to WCAG 2.1 AA standards."
+}
+```
+- **Versioning Behavior:**
+  - Previous submission URL, description, feedback, and timestamps are pushed to the `revisions` history subdocument array.
+  - Deliverable version increments (`version: 2`).
+  - Status resets to `Submitted`.
+- **Response (200 OK):** Returns updated deliverable with archived revisions.
+
+---
+
+## 9. Notification Center Endpoints (Phase 6)
+
+### 9.1 Get User Notifications
+- **Endpoint:** `GET /api/notifications`
+- **Access:** Private (Authenticated user)
+- **Query Parameters:** `isRead` (`true` | `false`), `page`, `limit`
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "unreadCount": 2,
+  "total": 5,
+  "page": 1,
+  "totalPages": 1,
+  "data": [
+    {
+      "_id": "6aff7900ae6be26c16fb4930",
+      "type": "Deliverable Submitted",
+      "title": "Deliverable Submitted for Review",
+      "message": "Student submitted deliverable for milestone 'Sprint 1'.",
+      "isRead": false,
+      "relatedEntityType": "Deliverable",
+      "relatedEntityId": "6aff78f6969251a4d3f0ea99",
+      "createdAt": "2026-11-20T03:56:00.000Z"
+    }
+  ]
+}
+```
+
+### 9.2 Get Unread Notification Count
+- **Endpoint:** `GET /api/notifications/unread-count`
+- **Access:** Private (Authenticated user)
+- **Response (200 OK):** `{ "success": true, "count": 2 }`
+
+### 9.3 Mark Single Notification as Read
+- **Endpoint:** `PATCH /api/notifications/:id/read`
+- **Access:** Private (Recipient user only)
+- **Response (200 OK):** Returns notification with `isRead: true` and `readAt` timestamp.
+
+### 9.4 Mark All Notifications as Read
+- **Endpoint:** `PATCH /api/notifications/read-all`
+- **Access:** Private (Authenticated user)
+- **Response (200 OK):** `{ "success": true, "message": "All notifications marked as read", "modifiedCount": 2 }`

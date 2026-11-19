@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Button from '../common/Button';
+import NotificationBell from '../common/NotificationBell';
 import useAuth from '../../hooks/useAuth';
 
 export default function Navbar({ onOpenHealthModal }) {
@@ -87,6 +88,7 @@ export default function Navbar({ onOpenHealthModal }) {
 
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2">
+                <NotificationBell />
                 <Link to={roleDashboard}>
                   <Button variant="outline" size="sm">
                     Dashboard ({user.name.split(' ')[0]})

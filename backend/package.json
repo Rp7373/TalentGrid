@@ -11,7 +11,8 @@
     "test:security": "node tests/security_verification.cjs",
     "test:marketplace": "node tests/marketplace_integration.cjs",
     "test:application": "node tests/application_integration.cjs",
-    "test": "node tests/application_integration.cjs"
+    "test:collaboration": "node tests/collaboration_integration.cjs",
+    "test": "node tests/collaboration_integration.cjs"
   },
   "keywords": [
     "talentgrid",

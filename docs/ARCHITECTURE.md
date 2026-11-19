@@ -334,3 +334,97 @@ To avoid overselling or overbooking seats on projects:
 3. **Multi-Tenant Ownership Verification:**
    - Non-owner businesses attempting to view or decide on another organization's applicants receive `403 Forbidden`.
    - Non-owner students attempting to view another student's private proposals receive `403 Forbidden`.
+
+
+---
+
+## 8. Collaboration & Workspace Architecture (Phase 6)
+
+Phase 6 extends TalentGrid from proposal acceptance into structured post-hire delivery execution.
+
+### 8.1 Idempotent Workspace Initialization
+
+```
+[Business Accepts Proposal]
+           │
+           ▼
+[PATCH /api/applications/:id/accept]
+           │
+   ┌───────┴────────────────────────┐
+   ▼                                ▼
+[Application Status -> Accepted]    [Find Existing Engagement by application._id]
+                                    │
+                        ┌───────────┴───────────┐
+                        ▼                       ▼
+              [Exists? Return It]      [Not Found? Create Engagement]
+                                                │
+                                    ┌───────────┴───────────┐
+                                    ▼                       ▼
+                        [Notify Student via DB]  [Notify Business via DB]
+```
+
+- **Database-Level Idempotency:** The `Engagement` model enforces a unique index on `application`:
+  ```javascript
+  application: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Application',
+    unique: true
+  }
+  ```
+  If an API call is retried or executed concurrently, MongoDB prevents duplicate workspace creation, ensuring exactly one workspace per accepted proposal.
+
+### 8.2 Tenant Isolation & Workspace Authorization Boundaries
+
+1. **Workspace Participants Only:**
+   - Every workspace endpoint (`/api/engagements/:id`, `/api/milestones/engagement/:id`, `/api/tasks/engagement/:id`, `/api/deliverables/engagement/:id`) validates that the authenticated requester is either:
+     - The assigned student contractor (`engagement.student.toString() === req.user._id.toString()`)
+     - The employer business client (`engagement.business.toString() === req.user._id.toString()`)
+     - Platform `admin`
+2. **Third-Party & University Isolation:**
+   - Unrelated students and businesses receive `403 Forbidden`.
+   - University verifier accounts receive `403 Forbidden` (`"Forbidden: University verifiers cannot access private project workspaces."`), safeguarding private IP, commercial deliverables, and organizational financial data.
+
+### 8.3 Deliverable Review & Milestone Approval Prerequisites
+
+To ensure academic and professional delivery rigor:
+- A milestone represents a scheduled project phase.
+- Students submit deliverables consisting of web URLs (e.g. GitHub repositories, live demo URLs, Figma links, technical documentation).
+- **Prerequisite Enforcement:** A milestone cannot be marked `Approved` without a corresponding deliverable that has been reviewed and approved by the business client:
+  ```javascript
+  const approvedDeliverable = await Deliverable.findOne({
+    milestone: milestone._id,
+    status: 'Approved'
+  });
+  if (!approvedDeliverable) {
+    return res.status(400).json({
+      message: 'Cannot approve milestone: An approved deliverable is required before milestone approval.'
+    });
+  }
+  ```
+- **Student Self-Approval Defense:** If a student attempts to call `PATCH /api/deliverables/:id/review`, the controller immediately rejects the call with `403 Forbidden`.
+
+### 8.4 Deliverable Versioning & History Preservation
+
+Instead of overwriting previous work when revisions are requested:
+1. Version 1 is created upon initial submission (`version: 1`).
+2. If the business requests revisions with mandatory feedback, the deliverable moves to `Revision Requested`.
+3. When the student submits a revision, the previous version's state (`version`, `submissionUrl`, `description`, `feedback`, `submittedAt`, `reviewedAt`) is appended to the `revisions` subdocument array.
+4. The deliverable increments to `version: 2` (or $N+1$), and its status returns to `Submitted` for client verification.
+
+### 8.5 In-App Notification Center Architecture
+
+```
+[Collaboration Event Occurs] ──► [Notification.create({ recipient, type, message, engagement })]
+                                                    │
+                                                    ▼
+[Client Header Polls /api/notifications/unread-count] (30s interval)
+                                                    │
+                                                    ▼
+[NotificationBell Displays Badge Counter (e.g. "2")]
+                                                    │
+                                                    ▼
+[Click -> Quick Dropdown -> One-Click Navigation to /workspace/:id]
+```
+
+- Notifications are persisted in MongoDB Atlas with indexing on `{ recipient: 1, isRead: 1, createdAt: -1 }`.
+- Lightweight unread-count queries (`GET /api/notifications/unread-count`) minimize server overhead while providing real-time notification alerts.

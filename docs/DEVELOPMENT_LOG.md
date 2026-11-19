@@ -333,3 +333,66 @@
      - Security suite (`npm run test:security`): 16/16 tests passed (100%).
      - Frontend ESLint: 0 errors, 0 warnings.
      - Frontend Build: `vite build` completed cleanly in 8.56s (93 modules transformed).
+
+
+---
+
+## 2026-11-20 — Phase 6: Collaboration and Notifications
+
+- **Status:** Completed & Verified on MongoDB Atlas
+- **Objective:** Implement dedicated post-hire collaboration workspaces for accepted proposals with milestone delivery tracking, interactive 4-column sprint task board, versioned deliverable reviews, and a database-backed notification center.
+- **Architectural Scope & Deliverables:**
+  1. **MongoDB Atlas Data Models:**
+     - `backend/src/models/Engagement.js`: Links project, accepted application, student contractor, and business client. Enforces a database-level unique constraint on `application` to guarantee single-workspace idempotency.
+     - `backend/src/models/Milestone.js`: Structured delivery sequence with target dates, completion percentages, and status tracking (`Not Started`, `In Progress`, `Submitted`, `Approved`, `Revision Requested`). Approval strictly depends on verified deliverables.
+     - `backend/src/models/Task.js`: Day-to-day sprint task tracking across 4 statuses (`Todo`, `In Progress`, `In Review`, `Completed`), linked to engagement milestones with priority ratings.
+     - `backend/src/models/Deliverable.js`: Supports initial submissions and revision cycles. Preserves full audit history in a nested `revisions` subdocument array, incrementing version numbers on each revision.
+     - `backend/src/models/Notification.js`: 10 distinct collaboration event types (`Milestone Created`, `Milestone Approved`, `Task Assigned`, `Task Status Changed`, `Deliverable Submitted`, `Deliverable Approved`, `Deliverable Revision Requested`, `Engagement Completed`, etc.) with read receipts and contextual routing links.
+  2. **Backend Controllers & Security Middleware:**
+     - `application.controller.js`: Upgraded `acceptApplication` to automatically initialize the engagement workspace idempotently and emit in-app notifications to both parties.
+     - `engagement.controller.js`: Workspace metrics calculator, role-based workspace retrieval, and completion validator preventing closure when milestones remain pending.
+     - `milestone.controller.js`: Business creation/updating of delivery phases, preventing milestone approval unless a matching approved deliverable exists.
+     - `task.controller.js`: Task assignment, filtering by milestone and priority, and status transition handler.
+     - `deliverable.controller.js`: Student deliverable submission, business review (`Approved` or `Revision Requested` with mandatory feedback), and student revision submission.
+     - `notification.controller.js`: User notification list, unread count badge handler, and single/bulk mark-as-read endpoints.
+     - Mounted routes in `backend/src/app.js` at `/api/engagements`, `/api/milestones`, `/api/tasks`, `/api/deliverables`, `/api/notifications`.
+  3. **Frontend Services & Components:**
+     - Created native Fetch services: `engagement.service.js`, `milestone.service.js`, `task.service.js`, `deliverable.service.js`, `notification.service.js`.
+     - `NotificationBell.jsx`: Real-time unread badge counter, poll timer, quick dropdown preview, and one-click navigation to `/notifications` or engagement workspaces.
+     - `WorkspaceHeader.jsx`: Engagement title, participant details, timeline, agreed budget, lifecycle status badge, and progress bar.
+     - `MilestoneCard.jsx` & `MilestoneModal.jsx`: Milestone list, delivery criteria, and creation/editing dialogs.
+     - `TaskBoard.jsx` & `TaskModal.jsx`: 4-column kanban board (`Todo`, `In Progress`, `In Review`, `Completed`) with move buttons and priority badges.
+     - `DeliverableCard.jsx`, `DeliverableModal.jsx`, and `ReviewDeliverableModal.jsx`: Submissions, version history accordions, revision forms, and verification modals.
+  4. **Pages, Layouts & Routing:**
+     - `MyEngagementsPage.jsx`: Multi-role view of active, completed, and on-hold engagements with progress bars and quick links to workspaces.
+     - `WorkspacePage.jsx` (`/workspace/:engagementId`): Tabbed workspace console for Milestones, Task Board, Deliverables, and Overview/Scope.
+     - `NotificationsPage.jsx` (`/notifications`): Full notification center with filter tabs, relative timestamps, and mark-all-as-read action.
+     - Updated `StudentDashboard.jsx` and `BusinessDashboard.jsx` to render active collaboration workspaces.
+     - Integrated `NotificationBell` into `Navbar.jsx` and `DashboardLayout.jsx`, and added engagement links to `Sidebar.jsx`.
+  5. **Automated Live Integration Verification:**
+     - Executed test suite `backend/tests/collaboration_integration.cjs` (`npm run test:collaboration`):
+       - Application acceptance initializes engagement workspace [PASS]
+       - Idempotent acceptance retry returns existing workspace with no duplicate [PASS]
+       - Student contractor workspace access granted (HTTP 200) [PASS]
+       - Business client workspace access granted (HTTP 200) [PASS]
+       - Unrelated student blocked with 403 Forbidden [PASS]
+       - Unrelated business blocked with 403 Forbidden [PASS]
+       - University verifier blocked with 403 Forbidden [PASS]
+       - Business creates milestone sequence [PASS]
+       - Premature milestone approval blocked without approved deliverable [PASS]
+       - Task creation and status movement through all 4 kanban stages [PASS]
+       - Deliverable submission by student contractor [PASS]
+       - Student self-approval rejected with 403 Forbidden [PASS]
+       - Business requests revision with required feedback [PASS]
+       - Student submits revision incrementing version to v2 and archiving v1 [PASS]
+       - Business approves revised deliverable [PASS]
+       - Milestone auto-approved upon deliverable approval [PASS]
+       - Engagement completion validator enforces all milestones approved [PASS]
+       - Notification unread count and single/bulk mark-as-read verification [PASS]
+       - Result: 49/49 tests passed (100%) against live MongoDB Atlas.
+  6. **Regression & Quality Verification:**
+     - Phase 5 Application suite (`npm run test:application`): 20/20 tests passed (100%).
+     - Phase 4 Marketplace suite (`npm run test:marketplace`): 17/17 tests passed (100%).
+     - Phase 3 Security suite (`npm run test:security`): 16/16 tests passed (100%).
+     - Frontend ESLint: 0 errors, 0 warnings.
+     - Frontend Build: `vite build` completed successfully (110 modules transformed, 0 errors).

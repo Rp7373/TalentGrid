@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { Application, Project, User } = require('../models');
+const { Application, Project, User, Engagement, Notification } = require('../models');
 
 /**
  * @desc    Submit a new application for an open project
@@ -528,9 +528,12 @@ const acceptApplication = async (req, res, next) => {
 
     // Check valid status transitions: Pending or Shortlisted -> Accepted
     if (application.status === 'Accepted') {
-      return res.status(400).json({
-        success: false,
+      const existingEngagement = await Engagement.findOne({ application: application._id });
+      return res.status(200).json({
+        success: true,
         message: 'Application is already accepted.',
+        data: application,
+        engagement: existingEngagement,
       });
     }
 
@@ -584,10 +587,53 @@ const acceptApplication = async (req, res, next) => {
 
     await application.save();
 
+    // Phase 6: Create corresponding project engagement idempotently
+    let engagement = await Engagement.findOne({ application: application._id });
+    if (!engagement) {
+      engagement = await Engagement.create({
+        project: project._id,
+        application: application._id,
+        student: application.student,
+        business: application.business,
+        title: project.title,
+        description: project.summary || project.description,
+        startDate: new Date(),
+        expectedCompletionDate: project.applicationDeadline,
+        agreedBudget: application.proposedBudget,
+        status: 'Active',
+      });
+
+      // Emitting in-app notifications
+      // 1. To the student: Application Accepted & Workspace created
+      await Notification.create({
+        recipient: application.student,
+        sender: req.user._id,
+        engagement: engagement._id,
+        type: 'Application Accepted',
+        title: 'Application Accepted!',
+        message: `Your application for "${project.title}" was accepted. A collaboration workspace is now active.`,
+        relatedEntityType: 'Engagement',
+        relatedEntityId: engagement._id,
+      });
+
+      // 2. To the business employer: Engagement Created
+      await Notification.create({
+        recipient: req.user._id,
+        sender: req.user._id,
+        engagement: engagement._id,
+        type: 'Engagement Created',
+        title: 'Engagement Workspace Created',
+        message: `Active collaboration workspace initialized for project "${project.title}".`,
+        relatedEntityType: 'Engagement',
+        relatedEntityId: engagement._id,
+      });
+    }
+
     res.status(200).json({
       success: true,
       message: 'Candidate application accepted successfully',
       data: application,
+      engagement,
     });
   } catch (error) {
     next(error);

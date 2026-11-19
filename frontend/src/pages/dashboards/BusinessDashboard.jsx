@@ -9,6 +9,7 @@ import useAuth from '../../hooks/useAuth';
 import { getBusinessProfile } from '../../services/profile.service';
 import { getMyProjects } from '../../services/project.service';
 import { getBusinessApplications } from '../../services/application.service';
+import { getEngagements } from '../../services/engagement.service';
 
 export default function BusinessDashboard() {
   const { user: authUser } = useAuth();
@@ -28,14 +29,16 @@ export default function BusinessDashboard() {
     accepted: 0,
   });
   const [recentApplications, setRecentApplications] = useState([]);
+  const [activeEngagements, setActiveEngagements] = useState([]);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [pProfile, pProjects, pApps] = await Promise.all([
+        const [pProfile, pProjects, pApps, pEng] = await Promise.all([
           getBusinessProfile(),
           getMyProjects({ limit: 5 }).catch(() => ({ counts: {}, data: [] })),
           getBusinessApplications({ limit: 4 }).catch(() => ({ counts: {}, data: [] })),
+          getEngagements({ status: 'Active' }).catch(() => ({ data: [] })),
         ]);
 
         setProfileData(pProfile.user);
@@ -44,6 +47,8 @@ export default function BusinessDashboard() {
         if (pProjects.data) setLiveProjects(pProjects.data);
         if (pApps.counts) setAppCounts(pApps.counts);
         if (pApps.data) setRecentApplications(pApps.data);
+        const engList = Array.isArray(pEng.data) ? pEng.data : (pEng.data?.engagements || []);
+        setActiveEngagements(engList);
       } catch {
         // Fallback gracefully
       }
@@ -164,6 +169,49 @@ export default function BusinessDashboard() {
             icon="✓"
           />
         </div>
+
+        {/* Active Collaboration Workspaces (Phase 6) */}
+        {activeEngagements.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-slate-800">Active Collaboration Workspaces</h2>
+                <p className="text-xs text-slate-500">Track delivery milestones, review submitted deliverables, and manage contractor tasks.</p>
+              </div>
+              <Link to="/engagements" className="text-xs text-blue-600 hover:underline font-semibold">
+                Manage All Workspaces ({activeEngagements.length}) →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {activeEngagements.map((eng) => (
+                <div key={eng._id} className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm space-y-3 hover:border-blue-300 transition-all">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-800 line-clamp-1">{eng.title}</h3>
+                    <Badge variant="primary" size="sm">Active</Badge>
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Student: <strong className="text-slate-700">{eng.student?.name || 'Assigned Student'}</strong>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] font-semibold text-slate-600">
+                      <span>Progress</span>
+                      <span>{eng.completionPercentage || 0}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-full bg-blue-600 rounded-full" style={{ width: `${eng.completionPercentage || 0}%` }} />
+                    </div>
+                  </div>
+                  <Link to={`/workspace/${eng._id}`} className="block">
+                    <Button variant="primary" size="sm" className="w-full text-xs">
+                      Open Workspace →
+                    </Button>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 3. Published Projects Table */}
         <div className="space-y-3">

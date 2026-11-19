@@ -10,6 +10,7 @@ import useAuth from '../../hooks/useAuth';
 import { getStudentProfile } from '../../services/profile.service';
 import { getRecommendedProjects, getMarketplaceProjects } from '../../services/project.service';
 import { getMyApplications } from '../../services/application.service';
+import { getEngagements } from '../../services/engagement.service';
 
 export default function StudentDashboard() {
   const navigate = useNavigate();
@@ -25,15 +26,17 @@ export default function StudentDashboard() {
     accepted: 0,
   });
   const [myApplications, setMyApplications] = useState([]);
+  const [activeEngagements, setActiveEngagements] = useState([]);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [profData, recData, recentData, myAppsData] = await Promise.all([
+        const [profData, recData, recentData, myAppsData, engData] = await Promise.all([
           getStudentProfile(),
           getRecommendedProjects().catch(() => ({ data: [] })),
           getMarketplaceProjects({ limit: 3, sort: 'newest' }).catch(() => ({ data: [] })),
           getMyApplications({ limit: 5 }).catch(() => ({ counts: {}, data: [] })),
+          getEngagements({ status: 'Active' }).catch(() => ({ data: [] })),
         ]);
 
         setProfileData(profData.user);
@@ -42,6 +45,8 @@ export default function StudentDashboard() {
         if (recentData.data) setRecentProjects(recentData.data);
         if (myAppsData.counts) setAppCounts(myAppsData.counts);
         if (myAppsData.data) setMyApplications(myAppsData.data);
+        const engList = Array.isArray(engData.data) ? engData.data : (engData.data?.engagements || []);
+        setActiveEngagements(engList);
       } catch {
         // Fallback to authUser if offline
       }
@@ -165,6 +170,49 @@ export default function StudentDashboard() {
             icon="✓"
           />
         </div>
+
+        {/* Active Collaboration Workspaces (Phase 6) */}
+        {activeEngagements.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-slate-800">Active Project Workspaces</h2>
+                <p className="text-xs text-slate-500">Collaborate with clients, track milestones, and submit deliverables.</p>
+              </div>
+              <Link to="/engagements" className="text-xs text-blue-600 hover:underline font-semibold">
+                View All Engagements →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {activeEngagements.map((eng) => (
+                <div key={eng._id} className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm space-y-3 hover:border-blue-300 transition-all">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-800 line-clamp-1">{eng.title}</h3>
+                    <Badge variant="primary" size="sm">Active</Badge>
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Client: <strong className="text-slate-700">{eng.business?.businessProfile?.companyName || eng.business?.name || 'Organization'}</strong>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] font-semibold text-slate-600">
+                      <span>Progress</span>
+                      <span>{eng.completionPercentage || 0}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-full bg-blue-600 rounded-full" style={{ width: `${eng.completionPercentage || 0}%` }} />
+                    </div>
+                  </div>
+                  <Link to={`/workspace/${eng._id}`} className="block">
+                    <Button variant="outline" size="sm" className="w-full text-xs">
+                      Enter Workspace →
+                    </Button>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 3. Recommended Opportunities */}
         <div className="space-y-3">

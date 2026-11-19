@@ -27,6 +27,9 @@ import MyApplicationsPage from '../pages/applications/MyApplicationsPage';
 import ApplicationDetailsPage from '../pages/applications/ApplicationDetailsPage';
 import BusinessApplicationsPage from '../pages/applications/BusinessApplicationsPage';
 import ProjectApplicantsPage from '../pages/applications/ProjectApplicantsPage';
+import MyEngagementsPage from '../pages/collaboration/MyEngagementsPage';
+import WorkspacePage from '../pages/collaboration/WorkspacePage';
+import NotificationsPage from '../pages/collaboration/NotificationsPage';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 
 export default function AppRoutes() {
@@ -203,6 +206,32 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['admin']}>
             <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Collaboration and Notification Routes (Phase 6) */}
+      <Route
+        path="/engagements"
+        element={
+          <ProtectedRoute allowedRoles={['student', 'business', 'admin']}>
+            <MyEngagementsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/workspace/:engagementId"
+        element={
+          <ProtectedRoute allowedRoles={['student', 'business', 'admin']}>
+            <WorkspacePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute allowedRoles={['student', 'business', 'university', 'admin']}>
+            <NotificationsPage />
           </ProtectedRoute>
         }
       />

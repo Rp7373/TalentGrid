@@ -26,7 +26,7 @@ The development of TalentGrid follows this sequential roadmap:
 - **Phase 3 – Profiles and University Verification** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 4 – Project Marketplace** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 5 – Application Management** *(Completed & Verified on MongoDB Atlas)*
-- **Phase 6 – Collaboration and Notifications** *(Upcoming)*
+- **Phase 6 – Collaboration and Notifications** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 7 – Administration** *(Upcoming)*
 - **Phase 8 – Final Testing and Academic Audit / Deployment** *(Upcoming)*
 
@@ -397,7 +397,43 @@ Phase 5 establishes a complete candidate proposal and application workflow conne
 
 ---
 
-## 11. Database Setup Instructions
+## 11. Phase 6: Collaboration and Notifications
+
+Phase 6 implements post-proposal engagement workspaces and an integrated in-app notification center.
+
+### Core Capabilities
+- **Automated Workspace Generation:** When a business accepts a candidate proposal (`PATCH /api/applications/:id/accept`), an `Engagement` record is initialized idempotently with a database-level unique index on `application`.
+- **Tenant Isolation & Access Control:** Dedicated workspace routes (`/workspace/:engagementId`) strictly allow access only to the assigned student contractor and employer business. Unrelated users and university verifiers receive `403 Forbidden`.
+- **Milestone Management:** Structured delivery phases with deadlines and sequence numbers. A milestone cannot be marked `Approved` without an approved deliverable.
+- **Sprint Task Board:** Interactive 4-column kanban board (`Todo`, `In Progress`, `In Review`, `Completed`) with real-time status transitions and priority filtering.
+- **Deliverable Versioning & Peer Review:** Students submit deliverable URLs (GitHub, Figma, docs); businesses review with acceptance or revision requests. Each revision preserves the complete submission history and increments the version counter.
+- **In-App Notification Center:** Database-backed notifications for 10 distinct collaboration lifecycle events, with real-time header bell indicator, unread counts, and quick dropdown navigation.
+
+### Collaboration REST Endpoints
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/engagements` | Student / Business | Get user's project engagements with counts |
+| `GET` | `/api/engagements/:id` | Workspace Participants | Get detailed engagement workspace and metrics |
+| `PATCH` | `/api/engagements/:id/status` | Business | Update engagement lifecycle status (Active/Completed) |
+| `POST` | `/api/milestones` | Business | Create a new project milestone |
+| `GET` | `/api/milestones/engagement/:engagementId` | Workspace Participants | List milestones in sequential order |
+| `PUT` | `/api/milestones/:id` | Business | Update milestone details and due dates |
+| `PATCH` | `/api/milestones/:id/status` | Business | Update milestone status (enforces deliverable prerequisite) |
+| `POST` | `/api/tasks` | Business | Create actionable sprint task |
+| `GET` | `/api/tasks/engagement/:engagementId` | Workspace Participants | Get tasks with 4-column kanban board counts |
+| `PATCH` | `/api/tasks/:id/status` | Workspace Participants | Transition task progress status |
+| `POST` | `/api/deliverables` | Student | Submit initial milestone deliverable |
+| `GET` | `/api/deliverables/engagement/:engagementId` | Workspace Participants | List all deliverables with revision histories |
+| `PATCH` | `/api/deliverables/:id/review` | Business | Approve or request revision with mandatory feedback |
+| `POST` | `/api/deliverables/:id/revisions` | Student | Submit revised deliverable (increments version) |
+| `GET` | `/api/notifications` | Authenticated | Get notifications list with pagination |
+| `GET` | `/api/notifications/unread-count` | Authenticated | Get active unread notifications count |
+| `PATCH` | `/api/notifications/:id/read` | Authenticated | Mark a single notification as read |
+| `PATCH` | `/api/notifications/read-all` | Authenticated | Mark all notifications as read |
+
+---
+
+## 12. Database Setup Instructions
 
 1. **Using MongoDB Atlas (Recommended):**
    - Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
@@ -416,7 +452,7 @@ Phase 5 establishes a complete candidate proposal and application workflow conne
 
 ---
 
-## 12. Comprehensive Documentation
+## 13. Comprehensive Documentation
 
 - [Academic Requirements Matrix (15 CA3 Criteria)](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/ACADEMIC_REQUIREMENTS.md)
 - [Chronological Development Log](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/DEVELOPMENT_LOG.md)
@@ -426,7 +462,7 @@ Phase 5 establishes a complete candidate proposal and application workflow conne
 
 ---
 
-## 13. Academic Context
+## 14. Academic Context
 - **Academic Course:** CAP646 (Project Report – CA3)
 - **Programme:** Master of Computer Applications (MCA)
 - **Department:** School of Computer Applications, Lovely Professional University
