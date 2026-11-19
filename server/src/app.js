@@ -1,0 +1,55 @@
+const express = require('express');
+const cors = require('cors');
+const dotenv = require('dotenv');
+
+// Load environment variables before initializing middleware
+dotenv.config();
+
+const healthRoutes = require('./routes/health.routes');
+const errorHandler = require('./middleware/errorHandler');
+const notFoundHandler = require('./middleware/notFoundHandler');
+
+const app = express();
+
+// CORS configuration
+const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like mobile apps, curl, postman) or matching allowedOrigin
+    if (!origin || origin === allowedOrigin || process.env.NODE_ENV !== 'production') {
+      callback(null, true);
+    } else {
+      callback(new Error(`CORS policy violation: Origin ${origin} not allowed`));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+};
+
+app.use(cors(corsOptions));
+
+// Built-in body parsing middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Root info route
+app.get('/', (req, res) => {
+  res.status(200).json({
+    name: 'TalentGrid API',
+    description: 'University–Industry Freelance & Project Collaboration Marketplace API',
+    status: 'online',
+    healthCheck: '/api/health',
+  });
+});
+
+// Mount API routes
+app.use('/api', healthRoutes);
+
+// Catch 404 for unknown routes
+app.use(notFoundHandler);
+
+// Centralized error handling
+app.use(errorHandler);
+
+module.exports = app;
