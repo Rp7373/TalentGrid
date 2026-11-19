@@ -191,13 +191,12 @@ const getUniversityProfile = async (req, res, next) => {
     }
 
     const completion = calculateUniversityCompletion(user);
-    const institutionName = user.universityProfile?.institutionName || '';
 
-    // Count pending requests for this institution
+    // Count pending requests specifically assigned to this university user ID
     let pendingRequestsCount = 0;
-    if (institutionName) {
+    if (user.universityProfile?.isAuthorized) {
       pendingRequestsCount = await VerificationRequest.countDocuments({
-        institutionName: { $regex: new RegExp(`^${institutionName.trim()}$`, 'i') },
+        university: user._id,
         status: 'Pending',
       });
     }
@@ -207,6 +206,7 @@ const getUniversityProfile = async (req, res, next) => {
       user: user.toJSON(),
       completion,
       pendingRequestsCount,
+      isAuthorized: !!user.universityProfile?.isAuthorized,
     });
   } catch (error) {
     next(error);

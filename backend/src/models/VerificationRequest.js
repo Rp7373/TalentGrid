@@ -19,11 +19,16 @@ const verificationRequestSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
     },
+    university: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'University reference is required'],
+      index: true,
+    },
     institutionName: {
       type: String,
       required: [true, 'Institution name is required'],
       trim: true,
-      index: true,
     },
     registrationNumber: {
       type: String,
@@ -84,8 +89,8 @@ const verificationRequestSchema = new mongoose.Schema(
   }
 );
 
-// Compound index to help query requests by institution and status efficiently
-verificationRequestSchema.index({ institutionName: 1, status: 1 });
+// Compound index to help query requests by stable university ObjectId and status efficiently
+verificationRequestSchema.index({ university: 1, status: 1 });
 verificationRequestSchema.index({ student: 1, status: 1 });
 
 const VerificationRequest = mongoose.model(

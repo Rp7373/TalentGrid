@@ -117,16 +117,22 @@ export default function UniversityDashboard() {
               <h1 className="text-xl sm:text-2xl font-bold text-slate-800">
                 {up.institutionName || 'University Verifier Console'}
               </h1>
-              <Badge variant="success" size="sm" dot>
-                Authorized Verifier
-              </Badge>
+              {up.isAuthorized ? (
+                <Badge variant="success" size="sm" dot>
+                  Authorized Verifier
+                </Badge>
+              ) : (
+                <Badge variant="warning" size="sm" dot>
+                  Pending Authorization
+                </Badge>
+              )}
             </div>
             <p className="text-xs sm:text-sm text-slate-500 max-w-xl">
               Officer: {currentUser?.name} • Review student credentials and certify marketplace enrollment.
             </p>
             <div className="flex items-center gap-2 pt-2">
               <Link to="/university/verifications">
-                <Button variant="primary" size="sm">
+                <Button variant="primary" size="sm" disabled={!up.isAuthorized}>
                   Manage Verifications ({livePendingCount} Pending)
                 </Button>
               </Link>
@@ -158,6 +164,21 @@ export default function UniversityDashboard() {
             </p>
           </div>
         </div>
+
+        {/* Authorization Alert Banner if Pending */}
+        {!up.isAuthorized && (
+          <div className="bg-amber-50 border border-amber-300 rounded-lg p-4 text-amber-900 text-sm flex items-start gap-3 shadow-sm">
+            <span className="text-xl">⚠️</span>
+            <div className="space-y-1">
+              <div className="font-semibold text-amber-800">
+                Institutional Verification Privileges Pending Administrative Approval
+              </div>
+              <p className="text-xs text-amber-700 leading-relaxed">
+                Your university account is registered, but official verification authority has not yet been provisioned by platform administrators. You can configure your institutional profile, but student verification queues remain locked until your account is approved.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* 2. Statistics Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

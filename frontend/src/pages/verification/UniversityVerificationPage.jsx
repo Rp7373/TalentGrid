@@ -24,6 +24,7 @@ export default function UniversityVerificationPage() {
   const [activeTab, setActiveTab] = useState('Pending');
   const [requests, setRequests] = useState([]);
   const [institutionName, setInstitutionName] = useState('');
+  const [isAuthorized, setIsAuthorized] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -39,14 +40,18 @@ export default function UniversityVerificationPage() {
     try {
       setIsLoading(true);
       setError(null);
-      const [univData, reqData] = await Promise.all([
-        getUniversityProfile(),
-        getAllUniversityRequests(activeTab === 'All' ? '' : activeTab),
-      ]);
-
+      const univData = await getUniversityProfile();
       const instName = univData.user?.universityProfile?.institutionName || '';
+      const authorized = !!univData.user?.universityProfile?.isAuthorized;
       setInstitutionName(instName);
-      setRequests(reqData.requests || []);
+      setIsAuthorized(authorized);
+
+      if (authorized) {
+        const reqData = await getAllUniversityRequests(activeTab === 'All' ? '' : activeTab);
+        setRequests(reqData.requests || []);
+      } else {
+        setRequests([]);
+      }
     } catch (err) {
       setError(err.message || 'Failed to load verification requests.');
     } finally {
@@ -149,35 +154,59 @@ export default function UniversityVerificationPage() {
 
         {error && <ErrorMessage message={error} />}
 
-        {/* Tab Filters */}
-        <div className="flex border-b border-slate-200 gap-2">
-          {['Pending', 'Approved', 'Rejected', 'All'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors ${
-                activeTab === tab
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-              }`}
-            >
-              {tab} Requests
-            </button>
-          ))}
-        </div>
-
-        {isLoading ? (
-          <div className="flex justify-center py-16">
-            <LoadingSpinner size="lg" />
-          </div>
-        ) : requests.length === 0 ? (
+        {!isAuthorized ? (
           <Card>
-            <EmptyState
-              title={`No ${activeTab} verification requests`}
-              description={`There are currently no verification requests under "${activeTab}" status for ${institutionName}.`}
-            />
+            <div className="text-center py-12 px-4 space-y-4">
+              <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
+                ⚠️
+              </div>
+              <div className="max-w-md mx-auto space-y-2">
+                <h3 className="text-base font-bold text-slate-800">Verification Authority Pending Approval</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Your university representative account for <strong>{institutionName || 'your institution'}</strong> has not yet been granted verification authorization by platform administrators.
+                </p>
+                <p className="text-xs text-slate-500">
+                  Newly registered university accounts are set to unauthorized by default for platform security. Once an administrator provisions authority for your account via the administration console, your institutional verification queue and review controls will be automatically enabled.
+                </p>
+              </div>
+              <div className="pt-2">
+                <Link to="/university/profile">
+                  <Button variant="outline" size="sm">Review Institution Profile</Button>
+                </Link>
+              </div>
+            </div>
           </Card>
         ) : (
+          <>
+            {/* Tab Filters */}
+            <div className="flex border-b border-slate-200 gap-2">
+              {['Pending', 'Approved', 'Rejected', 'All'].map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors ${
+                    activeTab === tab
+                      ? 'border-blue-600 text-blue-600'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                  }`}
+                >
+                  {tab} Requests
+                </button>
+              ))}
+            </div>
+
+            {isLoading ? (
+              <div className="flex justify-center py-16">
+                <LoadingSpinner size="lg" />
+              </div>
+            ) : requests.length === 0 ? (
+              <Card>
+                <EmptyState
+                  title={`No ${activeTab} verification requests`}
+                  description={`There are currently no verification requests under "${activeTab}" status for ${institutionName}.`}
+                />
+              </Card>
+            ) : (
           <Card>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -249,6 +278,8 @@ export default function UniversityVerificationPage() {
               </table>
             </div>
           </Card>
+        )}
+          </>
         )}
 
         {/* View Details Modal */}

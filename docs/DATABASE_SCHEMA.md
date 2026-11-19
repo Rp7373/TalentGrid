@@ -93,7 +93,7 @@ const userSchema = new mongoose.Schema(
       website: { type: String, trim: true, default: '' },
       location: { type: String, trim: true, default: '' },
       description: { type: String, trim: true, maxlength: 2000, default: '' },
-      isAuthorized: { type: Boolean, default: true },
+      isAuthorized: { type: Boolean, default: false },
     },
   },
   {
@@ -145,11 +145,16 @@ const verificationRequestSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
     },
+    university: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Target university reference is required'],
+      index: true,
+    },
     institutionName: {
       type: String,
       required: [true, 'Institution name is required'],
       trim: true,
-      index: true,
     },
     registrationNumber: {
       type: String,
@@ -209,9 +214,11 @@ const verificationRequestSchema = new mongoose.Schema(
 ```
 
 ### Constraints & Indexing Strategy
-1. **Compound Index: `{ institutionName: 1, status: 1 }`:**
-   - Powers high-performance queue queries for university verifiers reviewing pending student submissions for their specific institution.
+1. **Compound Index: `{ university: 1, status: 1 }`:**
+   - Powers high-performance queue queries for authorized university verifiers reviewing pending student submissions for their specific institution account (`req.user._id`).
 2. **Compound Index: `{ student: 1, status: 1 }`:**
    - Enforces fast duplicate check during submission to ensure a student cannot have multiple active `Pending` verification requests simultaneously.
-3. **Institutional Boundary Enforcement:**
-   - The reviewing university verifier must belong to the institution specified on the verification record; cross-institutional processing is rejected at the middleware/controller layer with `403 Forbidden`.
+3. **Stable Foreign Key Reference (`university: ObjectId`):**
+   - Eliminates vulnerabilities to institutional name collisions, case variations, or renaming. Request ownership is permanently bound to the unique university account identifier.
+4. **Institutional Boundary Enforcement:**
+   - The reviewing university verifier must have `isAuthorized: true` and match `request.university.toString() === req.user._id.toString()`; cross-institutional processing is rejected at the middleware and controller layer with `403 Forbidden`.

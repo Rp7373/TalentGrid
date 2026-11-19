@@ -87,7 +87,7 @@ const userSchema = new mongoose.Schema(
       website: { type: String, trim: true, default: '' },
       location: { type: String, trim: true, default: '' },
       description: { type: String, trim: true, maxlength: 2000, default: '' },
-      isAuthorized: { type: Boolean, default: true },
+      isAuthorized: { type: Boolean, default: false },
     },
   },
   {

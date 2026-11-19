@@ -1,4 +1,40 @@
+const mongoose = require('mongoose');
 const { User, VerificationRequest } = require('../models');
+
+/**
+ * List all verified & authorized universities available for student verification.
+ * Route: GET /api/verification/universities
+ * Access: Private (All authenticated users)
+ */
+const getAuthorizedUniversities = async (req, res, next) => {
+  try {
+    const universities = await User.find({
+      role: 'university',
+      status: 'active',
+      'universityProfile.isAuthorized': true,
+    })
+      .select('name email universityProfile')
+      .sort({ 'universityProfile.institutionName': 1 });
+
+    const formatted = universities.map((u) => ({
+      _id: u._id,
+      institutionName: u.universityProfile?.institutionName || u.name,
+      institutionCode: u.universityProfile?.institutionCode || '',
+      institutionType: u.universityProfile?.institutionType || '',
+      department: u.universityProfile?.department || '',
+      facultyName: u.universityProfile?.facultyName || u.name,
+      location: u.universityProfile?.location || '',
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: formatted.length,
+      universities: formatted,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 /**
  * Submit a student verification request.
@@ -33,6 +69,7 @@ const submitVerificationRequest = async (req, res, next) => {
     }
 
     const {
+      universityId,
       institutionName,
       registrationNumber,
       programme,
@@ -41,11 +78,48 @@ const submitVerificationRequest = async (req, res, next) => {
       graduationYear,
     } = req.body;
 
+    // Resolve target university account by stable ObjectId or institution name lookup
+    let targetUniversity = null;
+
+    if (universityId && mongoose.Types.ObjectId.isValid(universityId)) {
+      targetUniversity = await User.findOne({
+        _id: universityId,
+        role: 'university',
+        status: 'active',
+      });
+    } else if (institutionName && institutionName.trim()) {
+      targetUniversity = await User.findOne({
+        role: 'university',
+        status: 'active',
+        'universityProfile.institutionName': {
+          $regex: new RegExp(`^${institutionName.trim()}$`, 'i'),
+        },
+      });
+    }
+
+    if (!targetUniversity) {
+      return res.status(400).json({
+        success: false,
+        message: 'The selected institution could not be found or has not registered on TalentGrid.',
+      });
+    }
+
+    // Enforce that target university must be authorized by administration
+    if (!targetUniversity.universityProfile?.isAuthorized) {
+      return res.status(400).json({
+        success: false,
+        message: `The institution "${targetUniversity.universityProfile?.institutionName || targetUniversity.name}" is pending administrative authorization and cannot receive verification requests yet.`,
+      });
+    }
+
+    const resolvedInstitutionName = targetUniversity.universityProfile?.institutionName || targetUniversity.name;
+
     const request = await VerificationRequest.create({
       student: studentId,
       studentName: req.user.name,
       studentEmail: req.user.email,
-      institutionName: institutionName.trim(),
+      university: targetUniversity._id, // Stable database reference
+      institutionName: resolvedInstitutionName, // Display snapshot
       registrationNumber: registrationNumber.trim(),
       programme: programme.trim(),
       department: department.trim(),
@@ -58,7 +132,7 @@ const submitVerificationRequest = async (req, res, next) => {
     if (!currentUser.studentProfile) {
       currentUser.studentProfile = {};
     }
-    currentUser.studentProfile.university = institutionName.trim();
+    currentUser.studentProfile.university = resolvedInstitutionName;
     currentUser.studentProfile.registrationNumber = registrationNumber.trim();
     currentUser.studentProfile.department = department.trim();
     currentUser.studentProfile.programme = programme.trim();
@@ -71,7 +145,7 @@ const submitVerificationRequest = async (req, res, next) => {
 
     res.status(201).json({
       success: true,
-      message: 'Verification request submitted successfully. Your institution will review your submission.',
+      message: 'Verification request submitted successfully to your university.',
       request,
     });
   } catch (error) {
@@ -87,6 +161,7 @@ const submitVerificationRequest = async (req, res, next) => {
 const getMyVerificationRequests = async (req, res, next) => {
   try {
     const requests = await VerificationRequest.find({ student: req.user._id })
+      .populate('university', 'name universityProfile.institutionName universityProfile.department')
       .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -100,29 +175,29 @@ const getMyVerificationRequests = async (req, res, next) => {
 };
 
 /**
- * Retrieve pending verification requests for the authenticated university verifier's institution.
+ * Retrieve pending verification requests for the authenticated university verifier.
  * Route: GET /api/verification/requests/pending
- * Access: Private (University only)
+ * Access: Private (Authorized University only)
  */
 const getPendingRequests = async (req, res, next) => {
   try {
-    const institutionName = req.user.universityProfile?.institutionName?.trim();
-
-    if (!institutionName) {
-      return res.status(400).json({
+    // Enforce university authorization on backend
+    if (!req.user.universityProfile?.isAuthorized) {
+      return res.status(403).json({
         success: false,
-        message: 'Please set your institution name in your university profile before viewing verification requests.',
+        message: 'Forbidden: Your university account has not been authorized for student verification. Please contact administration.',
       });
     }
 
+    // Query strictly by stable university ObjectId reference
     const requests = await VerificationRequest.find({
-      institutionName: { $regex: new RegExp(`^${institutionName}$`, 'i') },
+      university: req.user._id,
       status: 'Pending',
     }).sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
-      institution: institutionName,
+      institution: req.user.universityProfile?.institutionName || req.user.name,
       count: requests.length,
       requests,
     });
@@ -132,24 +207,21 @@ const getPendingRequests = async (req, res, next) => {
 };
 
 /**
- * Retrieve all verification requests (Pending, Approved, Rejected) for the authenticated university.
+ * Retrieve all verification requests for the authenticated university verifier.
  * Route: GET /api/verification/requests
- * Access: Private (University only)
+ * Access: Private (Authorized University only)
  */
 const getAllUniversityRequests = async (req, res, next) => {
   try {
-    const institutionName = req.user.universityProfile?.institutionName?.trim();
-
-    if (!institutionName) {
-      return res.status(400).json({
+    // Enforce university authorization on backend
+    if (!req.user.universityProfile?.isAuthorized) {
+      return res.status(403).json({
         success: false,
-        message: 'Please configure your institution name in your university profile.',
+        message: 'Forbidden: Your university account has not been authorized for student verification.',
       });
     }
 
-    const query = {
-      institutionName: { $regex: new RegExp(`^${institutionName}$`, 'i') },
-    };
+    const query = { university: req.user._id };
 
     if (req.query.status && ['Pending', 'Approved', 'Rejected'].includes(req.query.status)) {
       query.status = req.query.status;
@@ -159,7 +231,7 @@ const getAllUniversityRequests = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      institution: institutionName,
+      institution: req.user.universityProfile?.institutionName || req.user.name,
       count: requests.length,
       requests,
     });
@@ -171,7 +243,7 @@ const getAllUniversityRequests = async (req, res, next) => {
 /**
  * Retrieve single verification request by ID.
  * Route: GET /api/verification/requests/:id
- * Access: Private (Student owner or matching University verifier)
+ * Access: Private (Student owner or assigned authorized University verifier)
  */
 const getRequestById = async (req, res, next) => {
   try {
@@ -184,15 +256,25 @@ const getRequestById = async (req, res, next) => {
       });
     }
 
-    // Role-based authorization check
-    const isOwner = req.user.role === 'student' && request.student.toString() === req.user._id.toString();
-    const isMatchingUniversity =
+    const isStudentOwner =
+      req.user.role === 'student' &&
+      request.student.toString() === req.user._id.toString();
+
+    const isAssignedUniversity =
       req.user.role === 'university' &&
-      req.user.universityProfile?.institutionName &&
-      request.institutionName.toLowerCase() === req.user.universityProfile.institutionName.toLowerCase();
+      request.university.toString() === req.user._id.toString();
+
     const isAdmin = req.user.role === 'admin';
 
-    if (!isOwner && !isMatchingUniversity && !isAdmin) {
+    // Check authorization status if university is accessing
+    if (isAssignedUniversity && !req.user.universityProfile?.isAuthorized) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Your university account is not authorized to access verification records.',
+      });
+    }
+
+    if (!isStudentOwner && !isAssignedUniversity && !isAdmin) {
       return res.status(403).json({
         success: false,
         message: 'Access denied: You are not authorized to view this verification record.',
@@ -214,10 +296,18 @@ const getRequestById = async (req, res, next) => {
 /**
  * Approve a student verification request.
  * Route: PATCH /api/verification/requests/:id/approve
- * Access: Private (University only)
+ * Access: Private (Assigned Authorized University only)
  */
 const approveVerificationRequest = async (req, res, next) => {
   try {
+    // 1. Enforce university authorization on backend
+    if (!req.user.universityProfile?.isAuthorized) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Your university account has not been authorized for student verification.',
+      });
+    }
+
     const request = await VerificationRequest.findById(req.params.id);
 
     if (!request) {
@@ -227,30 +317,23 @@ const approveVerificationRequest = async (req, res, next) => {
       });
     }
 
-    const verifierInstitution = req.user.universityProfile?.institutionName?.trim();
-    if (!verifierInstitution) {
-      return res.status(400).json({
-        success: false,
-        message: 'Your university profile must have an institution name to process verification requests.',
-      });
-    }
-
-    // Enforce institutional boundary
-    if (request.institutionName.toLowerCase() !== verifierInstitution.toLowerCase()) {
+    // 2. Enforce strict database reference match (not name comparison)
+    if (request.university.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
-        message: `Forbidden: You belong to "${verifierInstitution}" and cannot process requests for "${request.institutionName}".`,
+        message: 'Forbidden: You cannot process verification requests belonging to another institution.',
       });
     }
 
+    // 3. Prevent re-processing already decided requests
     if (request.status !== 'Pending') {
       return res.status(400).json({
         success: false,
-        message: `Cannot approve request: This verification request is already ${request.status}.`,
+        message: `Cannot approve request: This verification request has already been ${request.status.toLowerCase()}.`,
       });
     }
 
-    // Update request document
+    // 4. Update request document
     request.status = 'Approved';
     request.reviewedBy = req.user._id;
     request.reviewedByName = req.user.name;
@@ -258,7 +341,7 @@ const approveVerificationRequest = async (req, res, next) => {
     request.rejectionReason = '';
     await request.save();
 
-    // Update student user profile
+    // 5. Update student user record
     const studentUser = await User.findById(request.student);
     if (studentUser) {
       if (!studentUser.studentProfile) {
@@ -288,10 +371,18 @@ const approveVerificationRequest = async (req, res, next) => {
 /**
  * Reject a student verification request with mandatory reason.
  * Route: PATCH /api/verification/requests/:id/reject
- * Access: Private (University only)
+ * Access: Private (Assigned Authorized University only)
  */
 const rejectVerificationRequest = async (req, res, next) => {
   try {
+    // 1. Enforce university authorization on backend
+    if (!req.user.universityProfile?.isAuthorized) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Your university account has not been authorized for student verification.',
+      });
+    }
+
     const { reason } = req.body;
     const request = await VerificationRequest.findById(req.params.id);
 
@@ -302,30 +393,23 @@ const rejectVerificationRequest = async (req, res, next) => {
       });
     }
 
-    const verifierInstitution = req.user.universityProfile?.institutionName?.trim();
-    if (!verifierInstitution) {
-      return res.status(400).json({
-        success: false,
-        message: 'Your university profile must have an institution name to process verification requests.',
-      });
-    }
-
-    // Enforce institutional boundary
-    if (request.institutionName.toLowerCase() !== verifierInstitution.toLowerCase()) {
+    // 2. Enforce strict database reference match (not name comparison)
+    if (request.university.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
-        message: `Forbidden: You belong to "${verifierInstitution}" and cannot process requests for "${request.institutionName}".`,
+        message: 'Forbidden: You cannot process verification requests belonging to another institution.',
       });
     }
 
+    // 3. Prevent re-processing already decided requests
     if (request.status !== 'Pending') {
       return res.status(400).json({
         success: false,
-        message: `Cannot reject request: This verification request is already ${request.status}.`,
+        message: `Cannot reject request: This verification request has already been ${request.status.toLowerCase()}.`,
       });
     }
 
-    // Update request document
+    // 4. Update request document
     request.status = 'Rejected';
     request.rejectionReason = reason.trim();
     request.reviewedBy = req.user._id;
@@ -333,7 +417,7 @@ const rejectVerificationRequest = async (req, res, next) => {
     request.reviewedAt = new Date();
     await request.save();
 
-    // Update student user profile
+    // 5. Update student user record
     const studentUser = await User.findById(request.student);
     if (studentUser) {
       if (!studentUser.studentProfile) {
@@ -359,6 +443,7 @@ const rejectVerificationRequest = async (req, res, next) => {
 };
 
 module.exports = {
+  getAuthorizedUniversities,
   submitVerificationRequest,
   getMyVerificationRequests,
   getPendingRequests,

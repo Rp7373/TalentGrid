@@ -305,12 +305,34 @@ All profile endpoints require active authentication and apply strict role-based 
 
 ## 5. University Verification Workflow Endpoints (`/api/verification`)
 
-### 5.1 Submit Verification Request
+### 5.1 List Authorized Universities
+- **Endpoint:** `GET /api/verification/universities`
+- **Access:** Private (Any authenticated user)
+- **Description:** Returns the active list of university accounts that have been administratively authorized to verify student credentials.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "count": 1,
+  "universities": [
+    {
+      "_id": "673da0e8e8a9d9ea7fc24240",
+      "institutionName": "Lovely Professional University",
+      "institutionCode": "LPU001",
+      "location": "Phagwara, Punjab",
+      "department": "School of Computer Applications"
+    }
+  ]
+}
+```
+
+### 5.2 Submit Verification Request
 - **Endpoint:** `POST /api/verification/requests`
 - **Access:** Private (`student` only)
 - **Request Body:**
 ```json
 {
+  "universityId": "673da0e8e8a9d9ea7fc24240",
   "institutionName": "Lovely Professional University",
   "registrationNumber": "12519920",
   "programme": "B.Tech CSE",
@@ -319,33 +341,43 @@ All profile endpoints require active authentication and apply strict role-based 
   "graduationYear": 2026
 }
 ```
-- **Response (201 Created):** Creates verification request with status `"Pending"`.
-- **Constraint:** Returns `409 Conflict` if the student already has an active pending request or is already verified.
+- **Response (201 Created):** Creates verification request permanently anchored to `targetUniversity._id` with status `"Pending"`.
+- **Constraint:**
+  - Returns `400 Bad Request` if the target institution is unauthorized or does not exist.
+  - Returns `409 Conflict` if the student already has an active pending request or is already verified.
 
-### 5.2 Student Verification Requests History
+### 5.3 Student Verification Requests History
 - **Endpoint:** `GET /api/verification/requests/me`
 - **Access:** Private (`student` only)
 - **Description:** Returns all historical requests submitted by the student, along with approval dates and rejection reasons.
 
-### 5.3 University Pending Queue
+### 5.4 University Pending Queue
 - **Endpoint:** `GET /api/verification/requests/pending`
-- **Access:** Private (`university` only)
-- **Description:** Returns pending verification requests scoped to the authenticated verifier's `institutionName`.
+- **Access:** Private (`university` only with `universityProfile.isAuthorized: true`)
+- **Description:** Returns pending verification requests scoped strictly by stable database ObjectId (`university: req.user._id`).
+- **Security:** Returns `403 Forbidden` if the university account has not yet received administrative authorization.
 
-### 5.4 University Request Decision: Approve
+### 5.5 University Request Decision: Approve
 - **Endpoint:** `PATCH /api/verification/requests/:id/approve`
-- **Access:** Private (`university` only)
-- **Security:** Verifies that the verifier's `institutionName` strictly matches the request's `institutionName` (returns `403 Forbidden` on mismatch).
+- **Access:** Private (Assigned `university` only with `isAuthorized: true`)
+- **Security:**
+  - Returns `403 Forbidden` if the verifier account is not authorized.
+  - Returns `403 Forbidden` if the request belongs to another university (`request.university !== req.user._id`).
+  - Returns `400 Bad Request` if the request is already approved or rejected.
 - **Effect:** Sets request status to `"Approved"` and updates student user profile `isVerified = true` and `verificationStatus = "Approved"`.
 
-### 5.5 University Request Decision: Reject
+### 5.6 University Request Decision: Reject
 - **Endpoint:** `PATCH /api/verification/requests/:id/reject`
-- **Access:** Private (`university` only)
+- **Access:** Private (Assigned `university` only with `isAuthorized: true`)
 - **Request Body:**
 ```json
 {
   "reason": "Registration number does not match current enrollment records for the 2022 cohort."
 }
 ```
-- **Validation:** `reason` is mandatory (min 5 characters).
+- **Validation:** `reason` is mandatory (min 5 characters, max 500 characters).
+- **Security:**
+  - Returns `403 Forbidden` if the verifier account is not authorized.
+  - Returns `403 Forbidden` if the request belongs to another university (`request.university !== req.user._id`).
+  - Returns `400 Bad Request` if the request is already approved or rejected.
 - **Effect:** Sets request status to `"Rejected"`, stores rejection reason, and updates student profile with feedback.

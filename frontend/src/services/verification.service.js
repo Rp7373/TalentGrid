@@ -14,6 +14,15 @@ const handleResponse = async (response) => {
   return data;
 };
 
+export const getAuthorizedUniversities = async () => {
+  const response = await fetch(`${VERIFICATION_URL}/universities`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+  });
+  return handleResponse(response);
+};
+
 export const submitVerificationRequest = async (requestData) => {
   const response = await fetch(`${VERIFICATION_URL}/requests`, {
     method: 'POST',
@@ -81,6 +90,7 @@ export const rejectRequest = async (id, reason) => {
 };
 
 const verificationService = {
+  getAuthorizedUniversities,
   submitVerificationRequest,
   getMyVerificationRequests,
   getPendingRequests,

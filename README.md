@@ -251,30 +251,45 @@ TalentGrid implements role-specific profile management and a database-backed stu
 - **University Profile (`/university/profile`, `/university/profile/edit`):** Institution name, code, category, department, location, website, and verification queue summary.
 
 ### University Verification Workflow
-1. **Submission (`/student/verification`):** Authenticated students submit their university, registration number, programme, department, and cohort years. Only one active `Pending` request is allowed per student.
-2. **Institutional Queue (`/university/verifications`):** Authorized university verifiers view pending submissions strictly scoped to their institution.
-3. **Decision & Audit:**
+1. **Institutional Authorization Barrier:** Newly registered university accounts receive `isAuthorized: false` by default. Unauthorized university accounts may view and edit their institutional profile, but backend middleware (`requireAuthorizedUniversity`) strictly prevents access to student verification queues, approvals, and rejections (HTTP `403 Forbidden`).
+2. **Controlled CLI Provisioning:** Platform administrators authorize verified educational institutions using a dedicated CLI utility:
+   ```bash
+   cd backend
+   npm run authorize:university -- --email=faculty@university.edu
+   ```
+3. **Submission (`/student/verification`):** Authenticated students query authorized institutions (`GET /api/verification/universities`) and submit their enrollment verification request. The backend permanently anchors the request using a stable database reference (`university: ObjectId`), preventing name collision and maintaining access isolation across institutions. Only one active `Pending` request is allowed per student (`409 Conflict`).
+4. **Institutional Queue (`/university/verifications`):** Authorized university verifiers view pending submissions strictly scoped to their institution's unique database identifier (`university: req.user._id`).
+5. **Decision & Audit:**
    - **Approve:** Updates the student record to `isVerified: true` and awards an official "Verified Student" academic badge.
-   - **Reject:** Requires a mandatory rejection reason to provide actionable feedback to the student, who may then submit a corrected request.
-   - **Institutional Boundary Security:** The backend blocks attempts by any university officer to process verification requests belonging to another institution (`403 Forbidden`).
+   - **Reject:** Requires a mandatory rejection reason (min 5 characters) to provide actionable feedback to the student, who may then submit a corrected request.
+   - **Terminal State Lock:** Requests already approved or rejected cannot be re-processed (HTTP `400 Bad Request`).
+   - **Institutional Boundary Security:** The backend blocks attempts by any university officer to view or process verification requests belonging to another institution (`403 Forbidden`).
 
 ### Profile & Verification Endpoints
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
+| `GET` | `/api/verification/universities` | Authenticated | List all active, administratively authorized university partners |
 | `GET` | `/api/profiles/student/me` | Student | Get student profile and dynamic completion metrics |
-| `PUT` | `/api/profiles/student/me` | Student | Update student bio, academic info, skills, and links |
+| `PUT` | `/api/profiles/student/me` | Student | Update student bio, academic info, skills, and links (verification fields locked) |
 | `GET` | `/api/profiles/business/me` | Business | Get business organization profile and completion |
 | `PUT` | `/api/profiles/business/me` | Business | Update organization details, industry, and contact info |
 | `GET` | `/api/profiles/university/me` | University | Get university profile and pending request count |
-| `PUT` | `/api/profiles/university/me` | University | Update institutional details and campus location |
-| `POST` | `/api/verification/requests` | Student | Submit academic verification request |
+| `PUT` | `/api/profiles/university/me` | University | Update institutional details (cannot self-authorize verification authority) |
+| `POST` | `/api/verification/requests` | Student | Submit academic verification request referencing an authorized institution |
 | `GET` | `/api/verification/requests/me` | Student | View student's verification request history and feedback |
-| `GET` | `/api/verification/requests/pending` | University | View pending verification requests for verifier's institution |
-| `GET` | `/api/verification/requests` | University | List institution requests (supports `?status=` filter) |
-| `GET` | `/api/verification/requests/:id` | Student/University | View specific verification request details |
-| `PATCH` | `/api/verification/requests/:id/approve` | University | Approve student verification request |
-| `PATCH` | `/api/verification/requests/:id/reject` | University | Reject verification request with mandatory reason |
+| `GET` | `/api/verification/requests/pending` | Authorized University | View pending verification requests for verifier's institution |
+| `GET` | `/api/verification/requests` | Authorized University | List institution requests (supports `?status=` filter) |
+| `GET` | `/api/verification/requests/:id` | Student/Assigned Univ | View specific verification request details |
+| `PATCH` | `/api/verification/requests/:id/approve` | Authorized University | Approve student verification request |
+| `PATCH` | `/api/verification/requests/:id/reject` | Authorized University | Reject verification request with mandatory reason |
+
+### Security & Integrity Verification Suite
+The Phase 3 institutional authorization and verification security constraints are validated against MongoDB Atlas with an automated test suite:
+```bash
+cd backend
+npm run test:security
+```
 
 ---
 

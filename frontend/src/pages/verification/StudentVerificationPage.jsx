@@ -5,13 +5,18 @@ import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import Input from '../../components/common/Input';
+import Select from '../../components/common/Select';
 import FormField from '../../components/common/FormField';
 import Modal from '../../components/common/Modal';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import useToast from '../../hooks/useToast';
 import { getStudentProfile } from '../../services/profile.service';
-import { submitVerificationRequest, getMyVerificationRequests } from '../../services/verification.service';
+import {
+  submitVerificationRequest,
+  getMyVerificationRequests,
+  getAuthorizedUniversities,
+} from '../../services/verification.service';
 
 export default function StudentVerificationPage() {
   const { showToast } = useToast();
@@ -20,6 +25,8 @@ export default function StudentVerificationPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [profile, setProfile] = useState(null);
   const [requests, setRequests] = useState([]);
+  const [authorizedUniversities, setAuthorizedUniversities] = useState([]);
+  const [selectedUniversityId, setSelectedUniversityId] = useState('');
   const [error, setError] = useState(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
@@ -36,19 +43,32 @@ export default function StudentVerificationPage() {
     try {
       setIsLoading(true);
       setError(null);
-      const [profileData, requestsData] = await Promise.all([
+      const [profileData, requestsData, univsData] = await Promise.all([
         getStudentProfile(),
         getMyVerificationRequests(),
+        getAuthorizedUniversities().catch(() => ({ universities: [] })),
       ]);
 
       const user = profileData.user;
       const sp = user.studentProfile || {};
+      const univList = univsData.universities || [];
 
       setProfile(user);
       setRequests(requestsData.requests || []);
+      setAuthorizedUniversities(univList);
+
+      const existingUniv = sp.university || '';
+      // Find matching university in list if any
+      const matchingUniv = univList.find(
+        (u) => u.institutionName?.toLowerCase() === existingUniv.toLowerCase()
+      );
+
+      if (matchingUniv) {
+        setSelectedUniversityId(matchingUniv._id);
+      }
 
       setFormData({
-        institutionName: sp.university || '',
+        institutionName: existingUniv,
         registrationNumber: sp.registrationNumber || '',
         programme: sp.programme || '',
         department: sp.department || '',
@@ -66,10 +86,22 @@ export default function StudentVerificationPage() {
     loadData();
   }, []);
 
+  const handleUniversitySelect = (e) => {
+    const univId = e.target.value;
+    setSelectedUniversityId(univId);
+    const chosen = authorizedUniversities.find((u) => u._id === univId);
+    if (chosen) {
+      setFormData((prev) => ({
+        ...prev,
+        institutionName: chosen.institutionName,
+      }));
+    }
+  };
+
   const handleOpenConfirm = (e) => {
     e.preventDefault();
     if (
-      !formData.institutionName.trim() ||
+      (!selectedUniversityId && !formData.institutionName.trim()) ||
       !formData.registrationNumber.trim() ||
       !formData.programme.trim() ||
       !formData.department.trim() ||
@@ -87,6 +119,7 @@ export default function StudentVerificationPage() {
     setIsSubmitting(true);
     try {
       await submitVerificationRequest({
+        universityId: selectedUniversityId || undefined,
         institutionName: formData.institutionName.trim(),
         registrationNumber: formData.registrationNumber.trim(),
         programme: formData.programme.trim(),
@@ -208,13 +241,36 @@ export default function StudentVerificationPage() {
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField label="University / Institution Name" required>
-                      <Input
-                        value={formData.institutionName}
-                        onChange={(e) => setFormData({ ...formData, institutionName: e.target.value })}
-                        placeholder="e.g. Lovely Professional University"
-                        required
-                      />
+                    <FormField
+                      label="Target Authorized University"
+                      required
+                      helpText={
+                        authorizedUniversities.length === 0
+                          ? 'No authorized universities registered yet.'
+                          : 'Select your institution from officially authorized university partners.'
+                      }
+                    >
+                      {authorizedUniversities.length > 0 ? (
+                        <Select
+                          id="universitySelect"
+                          name="universitySelect"
+                          value={selectedUniversityId}
+                          onChange={handleUniversitySelect}
+                          placeholder="-- Select Authorized University --"
+                          options={authorizedUniversities.map((u) => ({
+                            value: u._id,
+                            label: `${u.institutionName}${u.location ? ` (${u.location})` : ''}`,
+                          }))}
+                          required
+                        />
+                      ) : (
+                        <Input
+                          value={formData.institutionName}
+                          onChange={(e) => setFormData({ ...formData, institutionName: e.target.value })}
+                          placeholder="e.g. Lovely Professional University"
+                          required
+                        />
+                      )}
                     </FormField>
                     <FormField label="Enrollment / Registration Number" required>
                       <Input

@@ -142,3 +142,50 @@
      - Verified duplicate request prevention (`409 Conflict`), cross-institutional barrier enforcement (`403 Forbidden`), and persistent database state across simulated restarts.
      - Frontend ESLint: 0 errors, 0 warnings.
      - Frontend Build: `vite build` completed cleanly (82 modules transformed in 5.67s).
+
+---
+
+### Phase 3 Security Correction & Final Verification (Institutional Authorization & Integrity)
+- **Date:** 2026-11-20
+- **Status:** Completed & Fully Verified on MongoDB Atlas (100% PASS)
+- **Security Audits & Mitigations Implemented:**
+  1. **Strict University Authorization Enforcement:**
+     - Corrected critical security risk where `universityProfile.isAuthorized` defaulted to `true`.
+     - In `backend/src/models/User.js`, default is strictly set to `false`. Newly registered university verifier accounts are unauthorized by default.
+     - Unauthorized accounts can configure their institutional profile, but cannot access pending queues, approve, or reject student requests.
+     - Backend middleware `requireAuthorizedUniversity` enforces HTTP `403 Forbidden` across all verification routes before request validation or processing.
+     - Profile controller explicitly prevents self-authorization via profile updates.
+  2. **Administrative Provisioning CLI:**
+     - Created controlled administrative CLI utility `backend/src/utils/authorizeUniversity.js` (`npm run authorize:university -- --email=faculty@university.edu`).
+  3. **Stable MongoDB References for Verification Requests:**
+     - Replaced text-only institution matching in `VerificationRequest` with a stable foreign key ObjectId reference (`university: { type: ObjectId, ref: 'User', required: true, index: true }`).
+     - Added endpoint `GET /api/verification/universities` allowing students to query active authorized university partners.
+     - In `backend/src/models/VerificationRequest.js`, updated compound index to `{ university: 1, status: 1 }`.
+     - Prevents display name collisions, case discrepancies, and unauthorized ownership transfers when an institution changes its display name.
+  4. **State Machine & Integrity Protections:**
+     - Locked verification requests into terminal states once approved or rejected; attempts to re-process return HTTP `400 Bad Request`.
+     - Rejection requires a mandatory reason (minimum 5 characters, maximum 500 characters).
+     - Students strictly barred from modifying verification fields directly in profile updates.
+     - Duplicate pending requests blocked with HTTP `409 Conflict`.
+  5. **Frontend Security Enhancements:**
+     - `StudentVerificationPage.jsx`: Fetches authorized institutions via `getAuthorizedUniversities()` and provides a secure select dropdown bound to `universityId`.
+     - `UniversityVerificationPage.jsx`: Checks authorization state and renders an explicit pending authorization banner with disabled action controls for unauthorized accounts.
+     - `UniversityDashboard.jsx`: Shows "Pending Authorization" badge and an informational alert if the university account has not yet been approved by administrators.
+  6. **Automated Verification Suite:**
+     - Dedicated integration test suite `backend/tests/security_verification.cjs` (`npm run test:security`) testing all 13 core security constraints against live MongoDB Atlas:
+       - Test 01: Newly registered university is unauthorized by default (`isAuthorized: false`) [PASS]
+       - Test 02: Unauthorized university cannot view verification queue (HTTP 403) [PASS]
+       - Test 03: Unauthorized university cannot approve requests (HTTP 403) [PASS]
+       - Test 04: Unauthorized university cannot reject requests (HTTP 403) [PASS]
+       - Test 05: University cannot authorize itself by modifying profile [PASS]
+       - Test 06: Authorized university can view its own pending requests [PASS]
+       - Test 07: Authorized university cannot view/process another institution's requests (HTTP 403) [PASS]
+       - Test 08: Identically named institutions remain isolated via ObjectId [PASS]
+       - Test 09: Renaming an institution does not transfer request ownership [PASS]
+       - Test 10: Student cannot modify verification fields [PASS]
+       - Test 11: Duplicate pending requests are rejected (HTTP 409) [PASS]
+       - Test 12: Already processed requests cannot be re-processed (HTTP 400) [PASS]
+       - Test 13: Approval and rejection persist correctly in MongoDB [PASS]
+  7. **Build & Code Quality:**
+     - Frontend ESLint: 0 errors, 0 warnings.
+     - Frontend Build: `vite build` completed cleanly in 4.46s (82 modules transformed).

@@ -152,14 +152,17 @@ The verification subsystem connects students with university verification office
 ```
 
 1. **Submission Constraints:**
-   - A student can only have one active `Pending` request at any time.
+   - A student can only have one active `Pending` request at any time (`409 Conflict`).
+   - Requests permanently anchor to target institutions via stable foreign key references (`university: ObjectId`).
    - If a request is `Approved`, further verification submissions are blocked.
    - If a request is `Rejected`, the student can view the specific feedback reason provided by the university verifier and submit a corrected request.
+   - Once a request is decided (`Approved` or `Rejected`), it enters a terminal state and cannot be re-processed (`400 Bad Request`).
 
-2. **Institutional Isolation & Boundary Enforcement:**
-   - University verifiers are scoped to their institution (`institutionName`).
-   - A verifier at "Lovely Professional University" can only view, approve, or reject verification requests filed for "Lovely Professional University".
-   - Attempts to process requests belonging to another institution are intercepted and rejected with `403 Forbidden`.
+2. **Institutional Isolation & Strict Authorization:**
+   - **Default Unauthorized State:** Newly registered university accounts default to `isAuthorized: false`. They may configure their institutional profile but are strictly barred by `requireAuthorizedUniversity` middleware from accessing pending queues or approving/rejecting requests (`403 Forbidden`).
+   - **Controlled Provisioning:** Authorization is provisioned exclusively by platform administrators using a secure CLI utility (`npm run authorize:university -- --email=...`).
+   - **Stable Database References:** Requests are queried and assigned by immutable `university: ObjectId` rather than mutable display names, preventing institution name collisions and maintaining access isolation across institutions.
+   - **Institutional Boundary Enforcement:** Authorized university verifiers can only view, approve, or reject requests matching `request.university === req.user._id`. Attempts to process requests belonging to another institution return `403 Forbidden`.
 
 3. **Dynamic Profile Completion Engine:**
    - The platform calculates weighted completion metrics in real time:

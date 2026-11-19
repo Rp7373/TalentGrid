@@ -17,10 +17,18 @@ const handleValidationErrors = (req, res, next) => {
 };
 
 const validateVerificationRequest = [
+  body('universityId')
+    .optional({ checkFalsy: true })
+    .trim(),
   body('institutionName')
-    .trim()
-    .notEmpty().withMessage('University or Institution name is required')
-    .isLength({ min: 2, max: 150 }).withMessage('Institution name must be between 2 and 150 characters'),
+    .optional({ checkFalsy: true })
+    .trim(),
+  body().custom((value, { req }) => {
+    if (!req.body.universityId && !req.body.institutionName) {
+      throw new Error('Please select an authorized university or provide an institution name');
+    }
+    return true;
+  }),
   body('registrationNumber')
     .trim()
     .notEmpty().withMessage('Registration or enrollment number is required')
@@ -43,10 +51,18 @@ const validateVerificationRequest = [
 ];
 
 const validateRejectionReason = [
-  body('reason')
-    .trim()
-    .notEmpty().withMessage('A rejection reason is required')
-    .isLength({ min: 5, max: 500 }).withMessage('Rejection reason must be between 5 and 500 characters'),
+  body().custom((value, { req }) => {
+    const reasonText = (req.body.reason || req.body.rejectionReason || '').toString().trim();
+    if (!reasonText) {
+      throw new Error('A rejection reason is required');
+    }
+    if (reasonText.length < 5 || reasonText.length > 500) {
+      throw new Error('Rejection reason must be between 5 and 500 characters');
+    }
+    // Normalize into req.body.reason
+    req.body.reason = reasonText;
+    return true;
+  }),
   handleValidationErrors,
 ];
 
