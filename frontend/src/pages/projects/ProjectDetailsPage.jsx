@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../layouts/DashboardLayout';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
@@ -21,6 +21,7 @@ import {
 
 export default function ProjectDetailsPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
 
@@ -30,7 +31,6 @@ export default function ProjectDetailsPage() {
   const [isActionLoading, setIsActionLoading] = useState(false);
 
   // Modals state
-  const [showApplyModal, setShowApplyModal] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -62,10 +62,7 @@ export default function ProjectDetailsPage() {
 
   const handleApplyClick = () => {
     if (!user) {
-      showToast({
-        type: 'info',
-        message: 'Please sign in with a Student account to apply for project opportunities.',
-      });
+      navigate('/login', { state: { from: `/projects/${id}/apply` } });
       return;
     }
     if (user.role !== 'student') {
@@ -75,7 +72,7 @@ export default function ProjectDetailsPage() {
       });
       return;
     }
-    setShowApplyModal(true);
+    navigate(`/projects/${id}/apply`);
   };
 
   const handlePublish = async () => {
@@ -240,8 +237,14 @@ export default function ProjectDetailsPage() {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-[200px]">
                 {isOwner ? (
                   <div className="flex flex-wrap items-center gap-2">
+                    <Link to={`/business/projects/${project._id}/applicants`}>
+                      <Button variant="primary" size="sm" className="bg-blue-600 hover:bg-blue-700">
+                        👥 View Applicants ({project.applicantsCount || 0})
+                      </Button>
+                    </Link>
+
                     <Link to={`/business/projects/${project._id}/edit`}>
-                      <Button variant="primary" size="sm">
+                      <Button variant="outline" size="sm">
                         ✏️ Edit Project
                       </Button>
                     </Link>
@@ -452,49 +455,6 @@ export default function ProjectDetailsPage() {
           </div>
         </>
       )}
-
-      {/* Apply Placeholder Modal (Phase 5 Gateway) */}
-      <Modal
-        isOpen={showApplyModal}
-        onClose={() => setShowApplyModal(false)}
-        title="Submit Project Application"
-      >
-        <div className="space-y-4 text-sm text-slate-700">
-          <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
-            <span className="text-xs text-blue-800 font-semibold uppercase block">
-              Target Opportunity
-            </span>
-            <h4 className="text-base font-bold text-slate-900 mt-0.5">
-              {project?.title}
-            </h4>
-            <p className="text-xs text-slate-600 mt-1">
-              Budget: <strong>{formattedBudget()}</strong> • Deadline:{' '}
-              <strong>{project && new Date(project.applicationDeadline).toLocaleDateString()}</strong>
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <h5 className="font-semibold text-slate-800">Proposal Submission Gateway</h5>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Full application proposal submission, custom budget bids, milestone schedules, and client candidate review are scheduled for implementation in <strong>Phase 5: Application Management</strong>.
-            </p>
-            <p className="text-xs text-slate-500">
-              In the meantime, ensure your student profile has all relevant skills and academic verification completed to boost your profile ranking!
-            </p>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-            <Link to="/student/profile">
-              <Button variant="outline" size="sm" onClick={() => setShowApplyModal(false)}>
-                Review Profile
-              </Button>
-            </Link>
-            <Button variant="primary" size="sm" onClick={() => setShowApplyModal(false)}>
-              Got it
-            </Button>
-          </div>
-        </div>
-      </Modal>
 
       {/* Close Project Confirmation Modal */}
       <Modal

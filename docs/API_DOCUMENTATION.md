@@ -671,3 +671,206 @@ All profile endpoints require active authentication and apply strict role-based 
   "data": { ... }
 }
 ```
+
+
+---
+
+## 7. Application & Proposal Management Endpoints
+
+### 7.1 Submit Project Proposal
+- **Endpoint:** `POST /api/applications`
+- **Access:** Private (`student` role only)
+- **Description:** Submits a formal project proposal and bid for an active marketplace project.
+- **Request Body:**
+```json
+{
+  "projectId": "673e4b789123456789abcdef",
+  "proposedBudget": 28000,
+  "estimatedDuration": "3 Weeks",
+  "coverLetter": "I have built multiple production React and Node applications and can deliver this within 3 weeks with full test coverage.",
+  "relevantLinks": "https://github.com/student/portfolio"
+}
+```
+- **Validation Rules & Business Logic:**
+  - `projectId`: Must be a valid MongoDB ObjectId pointing to an existing project.
+  - Project must have `status: "Open"` (`400 Bad Request` if Closed or Cancelled).
+  - Current date must not exceed `project.applicationDeadline` (`400 Bad Request` if expired).
+  - Student cannot apply to their own project listing (`400 Bad Request`).
+  - Student cannot have an active application in `['Pending', 'Shortlisted', 'Accepted']` for this project (`409 Conflict`).
+  - `coverLetter`: Required, between 20 and 3000 characters.
+  - `proposedBudget`: Numeric value, cannot be negative.
+  - `estimatedDuration`: Required string (2 to 100 characters).
+- **Response (201 Created):** Returns created application document with `status: "Pending"`.
+
+### 7.2 Get Student's Submitted Applications
+- **Endpoint:** `GET /api/applications/my-applications`
+- **Access:** Private (`student` role only)
+- **Description:** Returns the authenticated student's submitted applications with live status breakdown and populated project/organization details.
+- **Query Parameters:**
+  - `status` (optional): Filter by `Pending`, `Shortlisted`, `Accepted`, `Rejected`, or `Withdrawn`.
+  - `page` (optional): Page number (default: 1).
+  - `limit` (optional): Limit per page (default: 10, max: 50).
+- **Security:** Private employer notes (`reviewNotes`) are strictly excluded from the query response.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "counts": {
+    "total": 3,
+    "pending": 1,
+    "shortlisted": 1,
+    "accepted": 1,
+    "rejected": 0,
+    "withdrawn": 0
+  },
+  "count": 3,
+  "total": 3,
+  "page": 1,
+  "totalPages": 1,
+  "hasPrev": false,
+  "hasNext": false,
+  "data": [
+    {
+      "_id": "673f12...",
+      "student": "673cf2...",
+      "project": {
+        "_id": "673e4b...",
+        "title": "Full-Stack React & Node Portal",
+        "category": "Web Development",
+        "budgetType": "Fixed",
+        "minBudget": 25000,
+        "maxBudget": 35000,
+        "currency": "INR",
+        "duration": "1 - 3 Months",
+        "status": "Open",
+        "companyName": "Acme Innovations"
+      },
+      "business": {
+        "_id": "673e4a...",
+        "name": "Acme Innovations",
+        "email": "contact@acme.com",
+        "businessProfile": {
+          "companyName": "Acme Innovations",
+          "industry": "Software Services",
+          "location": "Bengaluru"
+        }
+      },
+      "coverLetter": "Detailed technical approach...",
+      "proposedBudget": 28000,
+      "estimatedDuration": "3 Weeks",
+      "relevantLinks": "https://github.com/...",
+      "status": "Shortlisted",
+      "submittedAt": "2026-11-20T03:00:00.000Z",
+      "createdAt": "2026-11-20T03:00:00.000Z"
+    }
+  ]
+}
+```
+
+### 7.3 Get Detailed Application Record
+- **Endpoint:** `GET /api/applications/:id`
+- **Access:** Private (Applicant Student or Project Business Owner only)
+- **Description:** Retrieves complete application record including candidate academic information and project overview.
+- **Security:**
+  - Non-owners receive `403 Forbidden` (`"Forbidden: You are not authorized to view this application"`).
+  - When the student views the record, `reviewNotes` is dynamically omitted.
+  - When the business owner views the record, `reviewNotes` and student verified profile attributes are included.
+- **Response (200 OK):** Returns populated application document.
+
+### 7.4 Withdraw Application
+- **Endpoint:** `PATCH /api/applications/:id/withdraw`
+- **Access:** Private (Applicant Student only)
+- **Description:** Voluntarily withdraws an eligible application.
+- **Security & Business Rules:**
+  - Must be owned by the authenticated student (`403 Forbidden` otherwise).
+  - Can only withdraw applications with status `Pending` or `Shortlisted`.
+  - Applications in terminal states (`Accepted` or `Rejected`) cannot be withdrawn (`400 Bad Request`).
+  - Already withdrawn applications return `400 Bad Request`.
+- **Response (200 OK):** Returns updated application with `status: "Withdrawn"`.
+
+### 7.5 Get Business Received Applications
+- **Endpoint:** `GET /api/applications/business`
+- **Access:** Private (`business` role only)
+- **Description:** Returns all candidate proposals received across all projects created by the authenticated business user, with status counts.
+- **Query Parameters:**
+  - `projectId` (optional): Filter applications for a single specific project.
+  - `status` (optional): Filter by `Pending`, `Shortlisted`, `Accepted`, `Rejected`, or `Withdrawn`.
+  - `page` (optional): Page number (default: 1).
+  - `limit` (optional): Items per page (default: 20).
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "counts": {
+    "total": 5,
+    "pending": 2,
+    "shortlisted": 1,
+    "accepted": 2,
+    "rejected": 0
+  },
+  "count": 5,
+  "total": 5,
+  "page": 1,
+  "totalPages": 1,
+  "data": [ ... ]
+}
+```
+
+### 7.6 Get Applicants for a Specific Project
+- **Endpoint:** `GET /api/applications/project/:projectId`
+- **Access:** Private (`business` role only, owner verification required)
+- **Description:** Returns candidate proposals submitted to a specific project along with live capacity metrics (`openings`, `acceptedCount`, `openingsRemaining`).
+- **Security:** Returns `403 Forbidden` if `project.owner !== req.user._id`.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "project": {
+    "_id": "673e4b...",
+    "title": "Full-Stack React & Node Portal",
+    "openings": 2,
+    "acceptedCount": 1,
+    "openingsRemaining": 1,
+    "status": "Open"
+  },
+  "count": 3,
+  "data": [ ... ]
+}
+```
+
+### 7.7 Shortlist Candidate Application
+- **Endpoint:** `PATCH /api/applications/:id/shortlist`
+- **Access:** Private (`business` role only, owner verification required)
+- **Description:** Transitions an application from `Pending` to `Shortlisted`. Accepts optional internal `reviewNotes`.
+- **Validation:** Only applications in `Pending` status can be shortlisted (`400 Bad Request` if already Accepted, Rejected, Withdrawn, or Shortlisted).
+- **Response (200 OK):** Returns updated application with `status: "Shortlisted"` and `reviewedAt` timestamp.
+
+### 7.8 Accept Candidate Application
+- **Endpoint:** `PATCH /api/applications/:id/accept`
+- **Access:** Private (`business` role only, owner verification required)
+- **Description:** Accepts candidate proposal and reserves one project opening seat.
+- **Validation & Capacity Guardrails:**
+  - Only `Pending` or `Shortlisted` applications can be accepted.
+  - Rejects attempts to accept rejected or withdrawn applications (`400 Bad Request`).
+  - Rejects attempts to accept candidates if project status is `Closed` or `Cancelled` (`400 Bad Request`).
+  - **Opening Limit Enforcement:** Counts existing accepted applications for the project. If `acceptedCount >= project.openings`, returns `400 Bad Request` (`"Cannot accept application: Project has already filled all available openings"`).
+- **Response (200 OK):** Returns updated application with `status: "Accepted"` and `decidedAt` timestamp.
+
+### 7.9 Reject Candidate Application
+- **Endpoint:** `PATCH /api/applications/:id/reject`
+- **Access:** Private (`business` role only, owner verification required)
+- **Description:** Rejects candidate proposal. Accepts optional candidate-facing feedback `reason` and private internal `reviewNotes`.
+- **Validation:** Only `Pending` or `Shortlisted` applications can be rejected (`400 Bad Request` if already accepted, rejected, or withdrawn).
+- **Response (200 OK):** Returns updated application with `status: "Rejected"` and `decisionReason`.
+
+### 7.10 Update Internal Review Notes
+- **Endpoint:** `PATCH /api/applications/:id/notes`
+- **Access:** Private (`business` role only, owner verification required)
+- **Description:** Updates employer's private evaluation notes without altering application status.
+- **Request Body:**
+```json
+{
+  "reviewNotes": "Candidate demonstrated strong understanding of MongoDB indexing; awaiting final interview."
+}
+```
+- **Response (200 OK):** Returns updated application document.

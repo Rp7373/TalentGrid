@@ -1,39 +1,47 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../layouts/DashboardLayout';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
-import Modal from '../../components/common/Modal';
 import StatsCard from '../../components/common/StatsCard';
 import ProjectCard from '../../components/projects/ProjectCard';
-import useToast from '../../hooks/useToast';
 import useAuth from '../../hooks/useAuth';
 import { getStudentProfile } from '../../services/profile.service';
 import { getRecommendedProjects, getMarketplaceProjects } from '../../services/project.service';
+import { getMyApplications } from '../../services/application.service';
 
 export default function StudentDashboard() {
+  const navigate = useNavigate();
   const { user: authUser } = useAuth();
-  const { showToast } = useToast();
-  const [selectedProject, setSelectedProject] = useState(null);
   const [profileData, setProfileData] = useState(null);
   const [completion, setCompletion] = useState(null);
   const [recommendedProjects, setRecommendedProjects] = useState([]);
   const [recentProjects, setRecentProjects] = useState([]);
+  const [appCounts, setAppCounts] = useState({
+    total: 0,
+    pending: 0,
+    shortlisted: 0,
+    accepted: 0,
+  });
+  const [myApplications, setMyApplications] = useState([]);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [profData, recData, recentData] = await Promise.all([
+        const [profData, recData, recentData, myAppsData] = await Promise.all([
           getStudentProfile(),
-          getRecommendedProjects().catch(() => ({ projects: [] })),
-          getMarketplaceProjects({ limit: 3, sort: 'newest' }).catch(() => ({ projects: [] })),
+          getRecommendedProjects().catch(() => ({ data: [] })),
+          getMarketplaceProjects({ limit: 3, sort: 'newest' }).catch(() => ({ data: [] })),
+          getMyApplications({ limit: 5 }).catch(() => ({ counts: {}, data: [] })),
         ]);
 
         setProfileData(profData.user);
         setCompletion(profData.completion);
-        if (recData.projects) setRecommendedProjects(recData.projects);
-        if (recentData.projects) setRecentProjects(recentData.projects);
+        if (recData.data) setRecommendedProjects(recData.data);
+        if (recentData.data) setRecentProjects(recentData.data);
+        if (myAppsData.counts) setAppCounts(myAppsData.counts);
+        if (myAppsData.data) setMyApplications(myAppsData.data);
       } catch {
         // Fallback to authUser if offline
       }
@@ -41,83 +49,16 @@ export default function StudentDashboard() {
     loadData();
   }, []);
 
-  const sampleOpportunities = [
-    {
-      id: 'proj-1',
-      title: 'Frontend Developer for EdTech Portal',
-      client: 'Learnix Technologies',
-      budget: '₹20,000',
-      duration: '3 weeks',
-      skills: ['React', 'Tailwind CSS', 'REST API'],
-      applicants: 14,
-      description: 'Design and build interactive quiz components and student dashboards with clean progress tracking.',
-    },
-    {
-      id: 'proj-2',
-      title: 'Full Stack Event Management Web App',
-      client: 'InnovateTech Pvt. Ltd.',
-      budget: '₹25,000',
-      duration: '4 weeks',
-      skills: ['React', 'Node.js', 'MongoDB', 'Express'],
-      applicants: 25,
-      description: 'Develop a university event booking portal with attendee ticketing and QR attendance scanning.',
-    },
-    {
-      id: 'proj-3',
-      title: 'AI Resume Screening Interface',
-      client: 'ByteLabs AI',
-      budget: '₹30,000',
-      duration: '3 weeks',
-      skills: ['Python', 'Machine Learning', 'React UI'],
-      applicants: 18,
-      description: 'Build responsive candidate evaluation views connecting to an NLP parsing pipeline endpoint.',
-    },
-  ];
-
-  const recentApplications = [
-    {
-      id: 'app-1',
-      project: 'E-Commerce Catalog Revamp',
-      client: 'NexStore Retail',
-      date: 'Nov 14, 2026',
-      proposedBudget: '₹18,000',
-      status: 'shortlisted',
-    },
-    {
-      id: 'app-2',
-      project: 'IoT Sensor Telemetry Dashboard',
-      client: 'AcuSense Systems',
-      date: 'Nov 10, 2026',
-      proposedBudget: '₹32,000',
-      status: 'under_review',
-    },
-    {
-      id: 'app-3',
-      project: 'Campus Library Reservation System',
-      client: 'EduCore Innovations',
-      date: 'Nov 02, 2026',
-      proposedBudget: '₹15,000',
-      status: 'accepted',
-    },
-  ];
+  const handleApplyClick = (project) => {
+    navigate(`/projects/${project._id || project.id}/apply`);
+  };
 
   const statusBadges = {
-    shortlisted: <Badge variant="primary" size="sm">Shortlisted</Badge>,
-    under_review: <Badge variant="warning" size="sm">Under Review</Badge>,
-    accepted: <Badge variant="success" size="sm">Accepted</Badge>,
-  };
-
-  const handleApplyClick = (project) => {
-    setSelectedProject(project);
-  };
-
-  const handleConfirmApplication = (e) => {
-    e.preventDefault();
-    setSelectedProject(null);
-    showToast({
-      type: 'success',
-      message: `Proposal submitted for "${selectedProject?.title}". Application submission connects to database in Phase 5.`,
-    });
+    Pending: <Badge variant="warning" size="sm">Pending</Badge>,
+    Shortlisted: <Badge variant="primary" size="sm">Shortlisted</Badge>,
+    Accepted: <Badge variant="success" size="sm">Accepted</Badge>,
+    Rejected: <Badge variant="danger" size="sm">Rejected</Badge>,
+    Withdrawn: <Badge variant="secondary" size="sm">Withdrawn</Badge>,
   };
 
   const currentUser = profileData || authUser;
@@ -197,33 +138,31 @@ export default function StudentDashboard() {
           </div>
         </div>
 
-        {/* 2. Statistics Cards */}
+        {/* 2. Live Database-Backed Application Statistics Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatsCard
-            title="Applications"
-            value="12"
-            description="3 under active review"
+            title="Total Applications"
+            value={appCounts.total.toString()}
+            description="Submitted proposals"
             icon="📑"
           />
           <StatsCard
-            title="Active Projects"
-            value="3"
-            description="1 due next week"
-            trend="+1 this month"
-            trendType="positive"
-            icon="💼"
+            title="Pending Review"
+            value={appCounts.pending.toString()}
+            description="Awaiting client decision"
+            icon="⏳"
           />
           <StatsCard
-            title="Completed"
-            value="2"
-            description="With 5★ reviews"
-            icon="✓"
-          />
-          <StatsCard
-            title="Platform Rating"
-            value="4.8"
-            description="Out of 5.0 rating"
+            title="Shortlisted"
+            value={appCounts.shortlisted.toString()}
+            description="Shortlisted by clients"
             icon="★"
+          />
+          <StatsCard
+            title="Accepted"
+            value={appCounts.accepted.toString()}
+            description="Ready for engagement"
+            icon="✓"
           />
         </div>
 
@@ -246,13 +185,19 @@ export default function StudentDashboard() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {(recommendedProjects.length > 0 ? recommendedProjects : sampleOpportunities).map((opp) => (
-              <ProjectCard
-                key={opp._id || opp.id}
-                project={opp}
-                onApply={handleApplyClick}
-              />
-            ))}
+            {recommendedProjects.length > 0 ? (
+              recommendedProjects.map((opp) => (
+                <ProjectCard
+                  key={opp._id}
+                  project={opp}
+                  onApply={handleApplyClick}
+                />
+              ))
+            ) : (
+              <div className="col-span-3 p-6 bg-white rounded-lg border border-slate-200 text-center text-xs text-slate-500">
+                Add technical skills in your profile to receive automated skill-based project recommendations.
+              </div>
+            )}
           </div>
         </div>
 
@@ -261,11 +206,11 @@ export default function StudentDashboard() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-slate-800">Recently Published Opportunities</h2>
-                <p className="text-xs text-slate-500">New projects recently published to the marketplace.</p>
+                <h2 className="text-base font-bold text-slate-800">Recent Marketplace Listings</h2>
+                <p className="text-xs text-slate-500">New projects seeking talent.</p>
               </div>
               <Link to="/projects" className="text-xs text-blue-600 hover:underline font-semibold">
-                View All Opportunities →
+                View All Projects →
               </Link>
             </div>
 
@@ -288,7 +233,9 @@ export default function StudentDashboard() {
               <h2 className="text-base font-bold text-slate-800">Recent Applications</h2>
               <p className="text-xs text-slate-500">Status of your submitted project proposals.</p>
             </div>
-            <span className="text-xs text-slate-500">Showing 3 of 12</span>
+            <Link to="/student/applications" className="text-xs text-blue-600 hover:underline font-semibold">
+              Manage All Applications ({appCounts.total}) →
+            </Link>
           </div>
 
           <Card padding="none" className="overflow-hidden">
@@ -297,7 +244,7 @@ export default function StudentDashboard() {
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="px-4 py-3">Project Title</th>
-                    <th className="px-4 py-3">Client</th>
+                    <th className="px-4 py-3">Client / Organization</th>
                     <th className="px-4 py-3">Applied Date</th>
                     <th className="px-4 py-3">Proposed Bid</th>
                     <th className="px-4 py-3">Status</th>
@@ -305,90 +252,44 @@ export default function StudentDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-slate-700">
-                  {recentApplications.map((app) => (
-                    <tr key={app.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-semibold text-slate-800">{app.project}</td>
-                      <td className="px-4 py-3">{app.client}</td>
-                      <td className="px-4 py-3 text-slate-500">{app.date}</td>
-                      <td className="px-4 py-3 font-mono font-medium text-blue-600">{app.proposedBudget}</td>
-                      <td className="px-4 py-3">{statusBadges[app.status]}</td>
-                      <td className="px-4 py-3 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => showToast({ type: 'info', message: `Viewing proposal details for "${app.project}".` })}
-                        >
-                          View
-                        </Button>
+                  {myApplications.length > 0 ? (
+                    myApplications.map((app) => (
+                      <tr key={app._id} className="hover:bg-slate-50">
+                        <td className="px-4 py-3 font-semibold text-slate-800">
+                          {app.project?.title || 'Project'}
+                        </td>
+                        <td className="px-4 py-3">
+                          {app.project?.companyName || app.business?.businessProfile?.companyName || app.business?.name || 'Company'}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {new Date(app.submittedAt).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3 font-mono font-medium text-blue-600">
+                          ₹{Number(app.proposedBudget).toLocaleString('en-IN')}
+                        </td>
+                        <td className="px-4 py-3">{statusBadges[app.status] || app.status}</td>
+                        <td className="px-4 py-3 text-right">
+                          <Link to={`/applications/${app._id}`}>
+                            <Button variant="ghost" size="sm">
+                              View
+                            </Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                        No applications submitted yet. Browse the marketplace to apply to open projects!
                       </td>
                     </tr>
-                  ))}
+                  )}
                 </tbody>
               </table>
             </div>
           </Card>
         </div>
       </div>
-
-      {/* Proposal Submission Modal */}
-      {selectedProject && (
-        <Modal
-          isOpen={!!selectedProject}
-          onClose={() => setSelectedProject(null)}
-          title={`Submit Proposal: ${selectedProject.title}`}
-          description={`Submitting application to ${selectedProject.client}. Client budget: ${selectedProject.budget}`}
-          footer={
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => setSelectedProject(null)}>
-                Cancel
-              </Button>
-              <Button variant="primary" size="sm" onClick={handleConfirmApplication}>
-                Submit Proposal
-              </Button>
-            </div>
-          }
-        >
-          <form onSubmit={handleConfirmApplication} className="space-y-3 py-1 text-xs">
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1">
-                Proposed Timeline <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                defaultValue={selectedProject.duration}
-                className="w-full rounded-md border border-slate-300 p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-              />
-            </div>
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1">
-                Your Proposal Bid (INR) <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                defaultValue={selectedProject.budget}
-                className="w-full rounded-md border border-slate-300 p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-              />
-            </div>
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1">
-                Cover Note & Deliverable Scope <span className="text-red-500">*</span>
-              </label>
-              <textarea
-                rows={4}
-                required
-                placeholder="Describe your relevant coursework and portfolio experience..."
-                defaultValue="I have practical experience building React single-page applications with Tailwind CSS and Express REST APIs. I can deliver this scope within the agreed deadline."
-                className="w-full rounded-md border border-slate-300 p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-              />
-            </div>
-            <p className="text-[11px] text-slate-500">
-              *Enforcing single-application rule: Once submitted, proposal terms cannot be duplicated.
-            </p>
-          </form>
-        </Modal>
-      )}
     </DashboardLayout>
   );
 }

@@ -22,6 +22,11 @@ import ProjectDetailsPage from '../pages/projects/ProjectDetailsPage';
 import MyProjectsPage from '../pages/projects/MyProjectsPage';
 import CreateProjectPage from '../pages/projects/CreateProjectPage';
 import EditProjectPage from '../pages/projects/EditProjectPage';
+import ApplyProjectPage from '../pages/applications/ApplyProjectPage';
+import MyApplicationsPage from '../pages/applications/MyApplicationsPage';
+import ApplicationDetailsPage from '../pages/applications/ApplicationDetailsPage';
+import BusinessApplicationsPage from '../pages/applications/BusinessApplicationsPage';
+import ProjectApplicantsPage from '../pages/applications/ProjectApplicantsPage';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 
 export default function AppRoutes() {
@@ -67,6 +72,30 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['student']}>
             <StudentVerificationPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/applications"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <MyApplicationsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/projects/:id/apply"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <ApplyProjectPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/applications/:id"
+        element={
+          <ProtectedRoute allowedRoles={['student', 'business', 'admin']}>
+            <ApplicationDetailsPage />
           </ProtectedRoute>
         }
       />
@@ -116,6 +145,22 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['business']}>
             <EditProjectPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/business/applications"
+        element={
+          <ProtectedRoute allowedRoles={['business']}>
+            <BusinessApplicationsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/business/projects/:projectId/applicants"
+        element={
+          <ProtectedRoute allowedRoles={['business']}>
+            <ProjectApplicantsPage />
           </ProtectedRoute>
         }
       />

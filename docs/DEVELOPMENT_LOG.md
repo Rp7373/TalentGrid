@@ -15,7 +15,7 @@
 - **Phase 2:** Authentication and Authorization *(Completed & Audited)*
 - **Phase 3:** Profiles and University Verification *(Completed & Verified on MongoDB Atlas)*
 - **Phase 4:** Project Marketplace *(Completed & Verified on MongoDB Atlas)*
-- **Phase 5:** Application Management *(Upcoming)*
+- **Phase 5:** Application Management *(Completed & Verified on MongoDB Atlas)*
 - **Phase 6:** Collaboration and Notifications *(Upcoming)*
 - **Phase 7:** Administration *(Upcoming)*
 - **Phase 8:** Final Testing and Academic Audit *(Upcoming)*
@@ -260,3 +260,76 @@
      - Security suite (`npm run test:security`): 16/16 tests passed (100%).
      - Frontend ESLint: 0 errors, 0 warnings.
      - Frontend Build: `vite build` completed cleanly in 8.01s (88 modules transformed).
+
+
+---
+
+### Phase 5: Application and Proposal Management
+- **Date:** 2026-11-20
+- **Status:** Completed & Verified on MongoDB Atlas (100% PASS)
+- **Database Status:** Connected to live MongoDB Atlas cluster; all persistence, querying, status transitions, and capacity controls verified.
+- **Objectives & Deliverables:**
+  1. **Application Mongoose Model (`backend/src/models/Application.js`):**
+     - Structured schema with `student` (ObjectId ref User, required), `project` (ObjectId ref Project, required), `business` (ObjectId ref User, required), `coverLetter` (min 20, max 3000 chars), `proposedBudget` (Number, min 0), `estimatedDuration` (String, required), `relevantLinks` (String, optional), `status` (Enum: `['Pending', 'Shortlisted', 'Accepted', 'Rejected', 'Withdrawn']`, default `'Pending'`), `reviewNotes` (private to business), `decisionReason` (audit string), `submittedAt` (Date), `reviewedAt` (Date), `decidedAt` (Date), and timestamps.
+     - Compound indexing for performance:
+       - `{ student: 1, status: 1 }` (student dashboard queries)
+       - `{ project: 1, status: 1 }` (project candidate evaluations)
+       - `{ business: 1, status: 1 }` (business applications overview)
+       - `{ student: 1, project: 1 }` (duplicate application checks)
+       - `{ createdAt: -1 }` (chronological sorting)
+  2. **Application Validation Layer (`backend/src/validators/application.validators.js`):**
+     - `validateSubmitApplication`: Checks valid MongoIds, budget positivity, duration specifications, and cover letter character bounds (20-3000).
+     - `validateRejectApplication`: Validates optional feedback reason.
+     - `validateReviewNotes`: Validates private business notes up to 2000 chars.
+  3. **Backend Controller & Routing (`backend/src/controllers/application.controller.js` & `backend/src/routes/application.routes.js`):**
+     - Mounted at `/api/applications`.
+     - Student endpoints:
+       - `POST /api/applications`: Submits application; enforces `Open` project status, future deadline check, non-owner constraint, and duplicate active application check (`409 Conflict`). Increments `project.applicantsCount`.
+       - `GET /api/applications/my-applications`: Returns student's submitted applications with live status breakdown (`total`, `pending`, `shortlisted`, `accepted`, `rejected`, `withdrawn`). Strictly conceals `reviewNotes`.
+       - `GET /api/applications/:id`: Detailed application view with applicant/owner authorization checks. Conceals `reviewNotes` from student applicants.
+       - `PATCH /api/applications/:id/withdraw`: Allows student to voluntarily withdraw `Pending` or `Shortlisted` applications. Rejects attempts to withdraw `Accepted` or `Rejected` applications with `400 Bad Request`.
+     - Business endpoints:
+       - `GET /api/applications/business`: Returns all proposals received by business across all projects with live metric counts (`total`, `pending`, `shortlisted`, `accepted`, `rejected`).
+       - `GET /api/applications/project/:projectId`: Returns candidates for a specific project with student profile credentials and openings meter.
+       - `PATCH /api/applications/:id/shortlist`: Transitions status to `Shortlisted`; saves optional notes.
+       - `PATCH /api/applications/:id/accept`: Transitions status to `Accepted`. Enforces strict opening limits (`acceptedCount < project.openings`). Prevents overbooking.
+       - `PATCH /api/applications/:id/reject`: Transitions status to `Rejected` with audit feedback.
+       - `PATCH /api/applications/:id/notes`: Saves private review notes.
+  4. **Frontend Architecture & Components (`frontend/src/`):**
+     - Native Fetch service: `frontend/src/services/application.service.js` with full endpoint coverage.
+     - Proposal Submission View (`ApplyProjectPage.jsx`): Displays project context card (budget range, duration, deadline, openings, skills) and submission form with client-side validation.
+     - Student Applications Dashboard (`MyApplicationsPage.jsx`): 6 statistics cards, status filter tabs, proposal list with status badges, and withdrawal modal.
+     - Detailed Record View (`ApplicationDetailsPage.jsx`): Dual-mode view for student (proposal details, status timeline, rejection feedback) and business (candidate academic profile, university verification badge, review notes editor, decision actions).
+     - Business Proposals Overview (`BusinessApplicationsPage.jsx`): Multi-project filter, 4 metric cards, status tabs, candidate cards, and quick decision modals.
+     - Project Applicants Console (`ProjectApplicantsPage.jsx`): Specific project view with capacity meter (`openingsRemaining`), student skill tags, cover letters, and accept/reject actions.
+     - Replaced Phase 4 apply placeholder modal on `MarketplacePage.jsx` and `ProjectDetailsPage.jsx` with real navigation to `/projects/:id/apply`.
+     - Integrated live database-backed statistics and recent applications tables in `StudentDashboard.jsx` and `BusinessDashboard.jsx`.
+     - Added navigation routes in `routes/index.jsx` and menu links in `Sidebar.jsx`.
+  5. **Automated Live Integration Verification:**
+     - Dedicated test suite `backend/tests/application_integration.cjs` (`npm run test:application`):
+       - Test 01: Student submits a valid application [PASS]
+       - Test 02: Application persists in MongoDB [PASS]
+       - Test 03: Student views their applications [PASS]
+       - Test 04: Duplicate active application is rejected (HTTP 409) [PASS]
+       - Test 05: Student cannot apply to a closed project (HTTP 400) [PASS]
+       - Test 06: Student cannot apply after the deadline (HTTP 400) [PASS]
+       - Test 07: Student cannot apply to their own project (HTTP 400) [PASS]
+       - Test 08: Business views applications for its own project [PASS]
+       - Test 09: Business cannot view another business's applications (HTTP 403) [PASS]
+       - Test 10: Business shortlists an applicant [PASS]
+       - Test 11: Business accepts an applicant [PASS]
+       - Test 12: Business rejects an applicant [PASS]
+       - Test 13: Student sees updated application status with reviewNotes concealed [PASS]
+       - Test 14: Student withdraws an eligible application [PASS]
+       - Test 15: Student cannot withdraw a processed application (HTTP 400) [PASS]
+       - Test 16: Invalid status transitions are rejected (HTTP 400) [PASS]
+       - Test 17: Non-student users cannot submit applications (HTTP 403) [PASS]
+       - Test 18: Non-business users cannot review applications (HTTP 403) [PASS]
+       - Test 19: Opening limits are enforced (HTTP 400 when filled) [PASS]
+       - Test 20: Application data persists after database reconnection [PASS]
+       - Result: 20/20 tests passed (100%) against live MongoDB Atlas.
+  6. **Regression & Build Verification:**
+     - Marketplace suite (`npm run test:marketplace`): 17/17 tests passed (100%).
+     - Security suite (`npm run test:security`): 16/16 tests passed (100%).
+     - Frontend ESLint: 0 errors, 0 warnings.
+     - Frontend Build: `vite build` completed cleanly in 8.56s (93 modules transformed).

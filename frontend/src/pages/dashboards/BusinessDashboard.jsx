@@ -5,15 +5,13 @@ import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import StatsCard from '../../components/common/StatsCard';
-import ApplicationCard from '../../components/applications/ApplicationCard';
-import useToast from '../../hooks/useToast';
 import useAuth from '../../hooks/useAuth';
 import { getBusinessProfile } from '../../services/profile.service';
 import { getMyProjects } from '../../services/project.service';
+import { getBusinessApplications } from '../../services/application.service';
 
 export default function BusinessDashboard() {
   const { user: authUser } = useAuth();
-  const { showToast } = useToast();
   const [profileData, setProfileData] = useState(null);
   const [completion, setCompletion] = useState(null);
   const [projectCounts, setProjectCounts] = useState({
@@ -23,19 +21,29 @@ export default function BusinessDashboard() {
     closed: 0,
   });
   const [liveProjects, setLiveProjects] = useState([]);
+  const [appCounts, setAppCounts] = useState({
+    total: 0,
+    pending: 0,
+    shortlisted: 0,
+    accepted: 0,
+  });
+  const [recentApplications, setRecentApplications] = useState([]);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [pProfile, pProjects] = await Promise.all([
+        const [pProfile, pProjects, pApps] = await Promise.all([
           getBusinessProfile(),
-          getMyProjects({ limit: 5 }).catch(() => ({ counts: {}, projects: [] })),
+          getMyProjects({ limit: 5 }).catch(() => ({ counts: {}, data: [] })),
+          getBusinessApplications({ limit: 4 }).catch(() => ({ counts: {}, data: [] })),
         ]);
 
         setProfileData(pProfile.user);
         setCompletion(pProfile.completion);
         if (pProjects.counts) setProjectCounts(pProjects.counts);
-        if (pProjects.projects) setLiveProjects(pProjects.projects);
+        if (pProjects.data) setLiveProjects(pProjects.data);
+        if (pApps.counts) setAppCounts(pApps.counts);
+        if (pApps.data) setRecentApplications(pApps.data);
       } catch {
         // Fallback gracefully
       }
@@ -43,79 +51,17 @@ export default function BusinessDashboard() {
     loadData();
   }, []);
 
-  const publishedProjects = [
-    {
-      id: 'biz-p1',
-      title: 'Build University Event Management Web App',
-      status: 'open',
-      applicants: 25,
-      budget: '₹25,000',
-      deadline: 'Dec 15, 2026',
-    },
-    {
-      id: 'biz-p2',
-      title: 'Customer Analytics Dashboard UI',
-      status: 'in_progress',
-      applicants: 16,
-      budget: '₹35,000',
-      deadline: 'Dec 22, 2026',
-    },
-    {
-      id: 'biz-p3',
-      title: 'Mobile-Responsive Payment Portal',
-      status: 'open',
-      applicants: 8,
-      budget: '₹18,000',
-      deadline: 'Jan 05, 2027',
-    },
-  ];
-
-  const recentApplicants = [
-    {
-      id: 'cand-1',
-      name: 'Ananya Patel',
-      verified: true,
-      institution: 'Lovely Professional University',
-      project: 'Build University Event Management Web App',
-      proposed: '₹25,000',
-      appliedAt: '2 hours ago',
-      rating: '4.8 ★',
-      status: 'pending',
-    },
-    {
-      id: 'cand-2',
-      name: 'Rohan Verma',
-      verified: true,
-      institution: 'Delhi Technological University',
-      project: 'Customer Analytics Dashboard UI',
-      proposed: '₹32,000',
-      appliedAt: 'Yesterday',
-      rating: '4.9 ★',
-      status: 'pending',
-    },
-    {
-      id: 'cand-3',
-      name: 'Pooja Iyer',
-      verified: false,
-      institution: 'Independent Professional',
-      project: 'Mobile-Responsive Payment Portal',
-      proposed: '₹18,000',
-      appliedAt: '2 days ago',
-      rating: '4.6 ★',
-      status: 'pending',
-    },
-  ];
-
-  const handleApplicantDecision = (applicant, action) => {
-    showToast({
-      type: 'info',
-      message: `Applicant "${applicant.name}" marked as ${action}. Applicant lifecycle connects in Phase 5.`,
-    });
-  };
-
   const currentUser = profileData || authUser;
   const bp = currentUser?.businessProfile || {};
   const completionPercentage = completion?.percentage ?? 75;
+
+  const statusVariant = {
+    Pending: 'warning',
+    Shortlisted: 'primary',
+    Accepted: 'success',
+    Rejected: 'danger',
+    Withdrawn: 'secondary',
+  };
 
   return (
     <DashboardLayout
@@ -182,40 +128,40 @@ export default function BusinessDashboard() {
                   Post a Project
                 </Button>
               </Link>
-              <Link to="/business/projects">
+              <Link to="/business/applications">
                 <Button variant="outline" size="md">
-                  Manage Projects
+                  Review Proposals ({appCounts.total})
                 </Button>
               </Link>
             </div>
           </div>
         </div>
 
-        {/* 2. Statistics Cards */}
+        {/* 2. Live Database-Backed Application & Project Statistics Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatsCard
-            title="Total Projects"
-            value={projectCounts.total.toString()}
-            description="All created listings"
-            icon="💼"
+            title="Total Applications"
+            value={appCounts.total.toString()}
+            description="Proposals received"
+            icon="📥"
           />
           <StatsCard
-            title="Open Projects"
-            value={projectCounts.open.toString()}
-            description="Active in marketplace"
-            icon="🌐"
+            title="Pending Review"
+            value={appCounts.pending.toString()}
+            description="Awaiting business action"
+            icon="⏳"
           />
           <StatsCard
-            title="Draft Projects"
-            value={projectCounts.draft.toString()}
-            description="Unpublished drafts"
-            icon="📝"
+            title="Shortlisted"
+            value={appCounts.shortlisted.toString()}
+            description="Top candidates"
+            icon="★"
           />
           <StatsCard
-            title="Closed Projects"
-            value={projectCounts.closed.toString()}
-            description="Completed / Closed"
-            icon="🔒"
+            title="Accepted Candidates"
+            value={appCounts.accepted.toString()}
+            description="Selected for projects"
+            icon="✓"
           />
         </div>
 
@@ -224,7 +170,7 @@ export default function BusinessDashboard() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-slate-800">Recent Project Listings</h2>
-              <p className="text-xs text-slate-500">Track application counts and deadlines.</p>
+              <p className="text-xs text-slate-500">Track applicant counts and review candidates.</p>
             </div>
             <Link to="/business/projects" className="text-xs text-blue-600 hover:underline font-semibold">
               Manage All Projects ({projectCounts.total}) →
@@ -249,37 +195,39 @@ export default function BusinessDashboard() {
                     liveProjects.map((proj) => (
                       <tr key={proj._id} className="hover:bg-slate-50">
                         <td className="px-4 py-3 font-semibold text-slate-800">
-                          <Link to={`/projects/${proj._id}`} className="hover:text-blue-600">
+                          <Link to={`/projects/${proj._id}`} className="hover:text-blue-600 line-clamp-1">
                             {proj.title}
                           </Link>
-                          <span className="text-[10px] text-slate-400 block mt-0.5">{proj.category}</span>
+                          <span className="text-[11px] text-slate-400 block mt-0.5">
+                            {proj.workMode} • {proj.category}
+                          </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <Badge
-                            variant={
-                              proj.status === 'Open'
-                                ? 'success'
-                                : proj.status === 'Draft'
-                                ? 'secondary'
-                                : proj.status === 'Closed'
-                                ? 'warning'
-                                : 'primary'
-                            }
-                            size="sm"
-                          >
-                            {proj.status}
-                          </Badge>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {proj.status === 'Open' ? (
+                            <Badge variant="success" size="sm">Open</Badge>
+                          ) : proj.status === 'Draft' ? (
+                            <Badge variant="secondary" size="sm">Draft</Badge>
+                          ) : (
+                            <Badge variant="warning" size="sm">{proj.status}</Badge>
+                          )}
                         </td>
-                        <td className="px-4 py-3 font-semibold text-blue-600">
-                          {proj.applicantsCount || 0} Candidates
+                        <td className="px-4 py-3 font-bold text-blue-600 whitespace-nowrap">
+                          <Link to={`/business/projects/${proj._id}/applicants`} className="hover:underline">
+                            {proj.applicantsCount || 0} candidate(s)
+                          </Link>
                         </td>
-                        <td className="px-4 py-3 font-mono font-medium text-slate-800">
+                        <td className="px-4 py-3 font-mono font-medium text-slate-800 whitespace-nowrap">
                           ₹{proj.minBudget?.toLocaleString('en-IN')} – ₹{proj.maxBudget?.toLocaleString('en-IN')}
                         </td>
-                        <td className="px-4 py-3 text-slate-500">
+                        <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
                           {new Date(proj.applicationDeadline).toLocaleDateString()}
                         </td>
-                        <td className="px-4 py-3 text-right space-x-1">
+                        <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                          <Link to={`/business/projects/${proj._id}/applicants`}>
+                            <Button variant="outline" size="sm" className="text-blue-600 border-blue-200">
+                              Applicants ({proj.applicantsCount || 0})
+                            </Button>
+                          </Link>
                           <Link to={`/projects/${proj._id}`}>
                             <Button variant="ghost" size="sm">
                               View
@@ -294,28 +242,11 @@ export default function BusinessDashboard() {
                       </tr>
                     ))
                   ) : (
-                    publishedProjects.map((proj) => (
-                      <tr key={proj.id} className="hover:bg-slate-50">
-                        <td className="px-4 py-3 font-semibold text-slate-800">{proj.title}</td>
-                        <td className="px-4 py-3">
-                          {proj.status === 'open' ? (
-                            <Badge variant="success" size="sm">Open</Badge>
-                          ) : (
-                            <Badge variant="primary" size="sm">In Progress</Badge>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 font-semibold text-blue-600">{proj.applicants} Candidates</td>
-                        <td className="px-4 py-3 font-mono font-medium text-slate-800">{proj.budget}</td>
-                        <td className="px-4 py-3 text-slate-500">{proj.deadline}</td>
-                        <td className="px-4 py-3 text-right">
-                          <Link to="/business/projects">
-                            <Button variant="outline" size="sm">
-                              Manage
-                            </Button>
-                          </Link>
-                        </td>
-                      </tr>
-                    ))
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                        No projects created yet. Click &quot;Post a Project&quot; to publish your first opportunity!
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>
@@ -327,21 +258,70 @@ export default function BusinessDashboard() {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-slate-800">Recent Candidate Applications</h2>
-              <p className="text-xs text-slate-500">Candidates awaiting proposal review.</p>
+              <h2 className="text-base font-bold text-slate-800">Recent Candidate Proposals</h2>
+              <p className="text-xs text-slate-500">Latest proposals awaiting your review.</p>
             </div>
+            <Link to="/business/applications" className="text-xs text-blue-600 hover:underline font-semibold">
+              Manage All Applications ({appCounts.total}) →
+            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {recentApplicants.map((cand) => (
-              <ApplicationCard
-                key={cand.id}
-                application={cand}
-                onShortlist={(app) => handleApplicantDecision(app, 'Shortlisted')}
-                onSelect={(app) => handleApplicantDecision(app, 'Selected for Collaboration')}
-              />
-            ))}
-          </div>
+          {recentApplications.length === 0 ? (
+            <Card padding="lg" className="text-center py-8 text-slate-500 text-sm">
+              No student proposals received yet. Once students apply to your open projects, they will appear here.
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {recentApplications.map((app) => {
+                const student = app.student || {};
+                const profile = student.studentProfile || {};
+                const project = app.project || {};
+
+                return (
+                  <Card key={app._id} padding="md" className="border-slate-200 hover:border-slate-300 transition-shadow">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-800">{student.name}</h4>
+                        <p className="text-xs text-slate-500">{profile.university || 'Independent Candidate'}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {profile.isVerified ? (
+                          <Badge variant="success" size="sm" dot>Verified</Badge>
+                        ) : (
+                          <Badge variant="secondary" size="sm">Independent</Badge>
+                        )}
+                        <Badge variant={statusVariant[app.status] || 'secondary'} size="sm">
+                          {app.status}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 p-2.5 rounded-md bg-slate-50 border border-slate-100 text-xs space-y-1">
+                      <p className="text-[11px] text-slate-400 font-medium">Applied Project:</p>
+                      <p className="font-semibold text-slate-800 truncate">{project.title || 'Project'}</p>
+                      <div className="flex justify-between items-center pt-1">
+                        <span className="text-slate-500">
+                          Proposed Bid: <strong className="text-blue-600 font-mono">₹{Number(app.proposedBudget).toLocaleString('en-IN')}</strong>
+                        </span>
+                        <span className="text-slate-500">Duration: <strong>{app.estimatedDuration}</strong></span>
+                      </div>
+                      <p className="text-[10px] text-slate-400 pt-0.5">
+                        Submitted {new Date(app.submittedAt).toLocaleDateString()}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                      <Link to={`/applications/${app._id}`}>
+                        <Button variant="outline" size="sm" className="text-xs">
+                          Review Proposal →
+                        </Button>
+                      </Link>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </DashboardLayout>

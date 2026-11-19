@@ -277,3 +277,60 @@ Students are provided targeted project recommendations based on academic profile
 4. **Phase 5 Application Decoupling:**
    - In adherence to the strict phase roadmap, Phase 4 does not create application records in the database.
    - When a student clicks the "Apply Now" button on `MarketplacePage` or `ProjectDetailsPage`, a clean university-level modal appears informing the user that application management and proposal submissions will open in **Phase 5: Application Management**.
+
+
+---
+
+## 7. Application & Proposal Management Architecture (Phase 5)
+
+### 7.1 Application Status State Machine
+
+The proposal lifecycle connects students and hiring businesses through a deterministic finite state machine:
+
+```
+                      ┌──────────────────────┐
+                      │       Pending        │◄─────────────┐
+                      └──────────┬───────────┘              │
+                                 │                          │
+        ┌────────────────────────┼──────────────────────────┤
+        │ Shortlist              │ Accept                   │ Student withdraws
+        ▼                        ▼                          ▼
+ ┌──────────────┐         ┌──────────────┐          ┌──────────────┐
+ │ Shortlisted  ├────────►│   Accepted   │          │  Withdrawn   │
+ └──────┬───────┘ Accept  │  (Terminal)  │          │  (Terminal)  │
+        │                 └──────────────┘          └──────────────┘
+        │ Reject                 ▲
+        ▼                        │
+ ┌──────────────┐                │ (Requires formal re-opening)
+ │   Rejected   ├────────────────┘
+ │  (Terminal)  │
+ └──────────────┘
+```
+
+1. **State Transition Rules:**
+   - **Submission:** An application starts strictly in `Pending` status. Students cannot set their own initial status.
+   - **Shortlisting (`PATCH /shortlist`):** A business owner can shortlist an application from `Pending` $\rightarrow$ `Shortlisted`.
+   - **Acceptance (`PATCH /accept`):** Valid from either `Pending` or `Shortlisted`. Immediately commits the hiring decision and reserves one opening seat. Rejects attempts to accept rejected or withdrawn proposals.
+   - **Rejection (`PATCH /reject`):** Valid from either `Pending` or `Shortlisted`. Moves proposal to terminal `Rejected` state with optional feedback reason.
+   - **Withdrawal (`PATCH /withdraw`):** Permitted only while an application is in `Pending` or `Shortlisted` status. Once an application is `Accepted` or `Rejected`, student withdrawal is locked (`400 Bad Request`).
+   - **Terminal States:** `Accepted`, `Rejected`, and `Withdrawn` represent closed application states.
+
+### 7.2 Project Capacity & Opening Limits Enforcement
+
+To avoid overselling or overbooking seats on projects:
+1. When a business accepts a candidate, the system checks:
+   $$\text{acceptedCount} = \text{Count}(\text{Application where } \text{project} = \text{projectId} \text{ and } \text{status} = \text{'Accepted'})$$
+2. If $\text{acceptedCount} \ge \text{project.openings}$, the operation fails with `400 Bad Request`:
+   `"Cannot accept application: Project has already filled all available openings."`
+3. This guarantees that a project with $N$ openings can accept at most $N$ candidates.
+
+### 7.3 Information Boundary & Data Privacy
+
+1. **Review Notes Isolation:**
+   - Businesses can record private evaluation notes on each candidate (`reviewNotes`).
+   - In all student-facing endpoints (`GET /api/applications/my-applications` and `GET /api/applications/:id`), `reviewNotes` is systematically concealed (`.select('-reviewNotes')` or deleted from the response object).
+2. **Academic Verification Visibility:**
+   - When businesses view candidate proposals (`GET /api/applications/business` and `GET /api/applications/project/:projectId`), the student's academic credentials (`isVerified`, `university`, `programme`, `graduationYear`, `skills`) are populated from MongoDB, providing authentic proof of student enrollment.
+3. **Multi-Tenant Ownership Verification:**
+   - Non-owner businesses attempting to view or decide on another organization's applicants receive `403 Forbidden`.
+   - Non-owner students attempting to view another student's private proposals receive `403 Forbidden`.

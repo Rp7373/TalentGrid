@@ -304,6 +304,12 @@ export default function MyProjectsPage() {
                       </td>
 
                       <td className="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                        <Link to={`/business/projects/${proj._id}/applicants`}>
+                          <Button variant="outline" size="sm" className="text-blue-600 border-blue-200 hover:bg-blue-50">
+                            Applicants ({proj.applicantsCount || 0})
+                          </Button>
+                        </Link>
+
                         <Link to={`/projects/${proj._id}`}>
                           <Button variant="ghost" size="sm">
                             View

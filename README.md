@@ -25,7 +25,7 @@ The development of TalentGrid follows this sequential roadmap:
 - **Phase 2 – Authentication and Authorization** *(Completed & Verified)*
 - **Phase 3 – Profiles and University Verification** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 4 – Project Marketplace** *(Completed & Verified on MongoDB Atlas)*
-- **Phase 5 – Application Management** *(Upcoming)*
+- **Phase 5 – Application Management** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 6 – Collaboration and Notifications** *(Upcoming)*
 - **Phase 7 – Administration** *(Upcoming)*
 - **Phase 8 – Final Testing and Academic Audit / Deployment** *(Upcoming)*
@@ -368,7 +368,36 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 ---
 
-## 10. Database Setup Instructions
+## 10. Application & Proposal Management (Phase 5)
+
+Phase 5 establishes a complete candidate proposal and application workflow connecting student talent with hiring organizations:
+
+### Capabilities Delivered
+- **Student Proposal Submission:** Dedicated application view (`/projects/:id/apply`) presenting project constraints and capturing proposed budget (INR), estimated duration, cover letter (20-3000 chars), and portfolio links.
+- **Single Active Application Rule:** Server-side validation enforcing that a student cannot submit multiple active (`Pending`, `Shortlisted`, `Accepted`) proposals for the same project (`409 Conflict`).
+- **Student Application Dashboard:** Centralized tracking portal (`/student/applications`) displaying live status breakdown, submission details, and voluntary withdrawal for pending/shortlisted proposals.
+- **Business Candidate Evaluation:** Multi-project proposals portal (`/business/applications`) and focused project applicants console (`/business/projects/:projectId/applicants`) surfacing verified university credentials, student skills, and cover letters.
+- **Hiring State Transitions:** Role-enforced actions for `Shortlist`, `Accept`, and `Reject` with optional feedback notes.
+- **Project Opening Limits:** Enforces capacity rules so a project cannot accept more candidates than its available seats (`acceptedCount < openings`).
+- **Data Privacy:** Internal business evaluation notes (`reviewNotes`) are strictly concealed from student applicants.
+
+### Available Application REST Endpoints
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/applications` | Student | Submit proposal to an open project |
+| `GET` | `/api/applications/my-applications` | Student | View submitted applications with counts and filters |
+| `GET` | `/api/applications/:id` | Student / Business | Get detailed proposal record (authorized actors only) |
+| `PATCH` | `/api/applications/:id/withdraw` | Student | Voluntarily withdraw pending/shortlisted proposal |
+| `GET` | `/api/applications/business` | Business | Get all proposals received across all business projects |
+| `GET` | `/api/applications/project/:projectId` | Business | Get candidate applications for a specific project |
+| `PATCH` | `/api/applications/:id/shortlist` | Business | Shortlist candidate application |
+| `PATCH` | `/api/applications/:id/accept` | Business | Accept candidate proposal (enforces opening limit) |
+| `PATCH` | `/api/applications/:id/reject` | Business | Reject candidate proposal with optional feedback |
+| `PATCH` | `/api/applications/:id/notes` | Business | Save private internal evaluation notes |
+
+---
+
+## 11. Database Setup Instructions
 
 1. **Using MongoDB Atlas (Recommended):**
    - Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
@@ -387,7 +416,7 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 ---
 
-## 11. Comprehensive Documentation
+## 12. Comprehensive Documentation
 
 - [Academic Requirements Matrix (15 CA3 Criteria)](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/ACADEMIC_REQUIREMENTS.md)
 - [Chronological Development Log](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/DEVELOPMENT_LOG.md)
@@ -397,7 +426,7 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 ---
 
-## 12. Academic Context
+## 13. Academic Context
 - **Academic Course:** CAP646 (Project Report – CA3)
 - **Programme:** Master of Computer Applications (MCA)
 - **Department:** School of Computer Applications, Lovely Professional University

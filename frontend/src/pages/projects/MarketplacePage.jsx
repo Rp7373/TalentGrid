@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../layouts/DashboardLayout';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
@@ -7,7 +7,6 @@ import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Select from '../../components/common/Select';
-import Modal from '../../components/common/Modal';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import EmptyState from '../../components/common/EmptyState';
@@ -41,6 +40,7 @@ const EXPERIENCE_OPTIONS = [
 ];
 
 export default function MarketplacePage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
 
@@ -61,9 +61,6 @@ export default function MarketplacePage() {
   const [skillQuery, setSkillQuery] = useState('');
   const [minBudget, setMinBudget] = useState('');
   const [maxBudget, setMaxBudget] = useState('');
-
-  // Selected project for Apply placeholder modal
-  const [applyModalProject, setApplyModalProject] = useState(null);
 
   // Fetch Categories
   useEffect(() => {
@@ -143,10 +140,7 @@ export default function MarketplacePage() {
 
   const handleApplyClick = (project) => {
     if (!user) {
-      showToast({
-        type: 'info',
-        message: 'Please sign in with a Student account to apply for project opportunities.',
-      });
+      navigate('/login', { state: { from: `/projects/${project._id}/apply` } });
       return;
     }
     if (user.role !== 'student') {
@@ -156,7 +150,7 @@ export default function MarketplacePage() {
       });
       return;
     }
-    setApplyModalProject(project);
+    navigate(`/projects/${project._id}/apply`);
   };
 
   const categoryOptions = [
@@ -382,57 +376,6 @@ export default function MarketplacePage() {
         </div>
       )}
 
-      {/* Apply Placeholder Modal (Phase 5 Transition Notice) */}
-      <Modal
-        isOpen={!!applyModalProject}
-        onClose={() => setApplyModalProject(null)}
-        title="Project Application Notice"
-      >
-        {applyModalProject && (
-          <div className="space-y-4 text-sm text-slate-700">
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
-              <span className="text-xs text-blue-800 font-semibold uppercase block">
-                Target Opportunity
-              </span>
-              <h4 className="text-base font-bold text-slate-900 mt-0.5">
-                {applyModalProject.title}
-              </h4>
-              <p className="text-xs text-slate-600 mt-1">
-                Employer: <strong>{applyModalProject.companyName}</strong> • Budget:{' '}
-                <strong>
-                  ₹{applyModalProject.minBudget?.toLocaleString('en-IN')} – ₹
-                  {applyModalProject.maxBudget?.toLocaleString('en-IN')}
-                </strong>
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <h5 className="font-semibold text-slate-800">Application Submission Gateway</h5>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Proposal submission, milestone scheduling, and client review workflows are scheduled for full activation in <strong>Phase 5: Application Management</strong>.
-              </p>
-              <p className="text-xs text-slate-500">
-                Ensure your academic credentials and verified enrollment badge are complete to maximize your proposal ranking when hiring opens!
-              </p>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <Link to="/student/profile">
-                <Button variant="outline" size="sm" onClick={() => setApplyModalProject(null)}>
-                  View My Profile
-                </Button>
-              </Link>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setApplyModalProject(null)}
-              >
-                Understood
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   );
 

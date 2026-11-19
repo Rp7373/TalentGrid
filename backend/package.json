@@ -10,7 +10,8 @@
     "authorize:university": "node src/utils/authorizeUniversity.js",
     "test:security": "node tests/security_verification.cjs",
     "test:marketplace": "node tests/marketplace_integration.cjs",
-    "test": "node tests/marketplace_integration.cjs"
+    "test:application": "node tests/application_integration.cjs",
+    "test": "node tests/application_integration.cjs"
   },
   "keywords": [
     "talentgrid",
