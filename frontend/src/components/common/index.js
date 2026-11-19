@@ -15,3 +15,4 @@ export { default as Toast } from './Toast';
 export { default as PageHeader } from './PageHeader';
 export { default as Breadcrumb } from './Breadcrumb';
 export { default as FormField } from './FormField';
+export { default as StatsCard } from './StatsCard';

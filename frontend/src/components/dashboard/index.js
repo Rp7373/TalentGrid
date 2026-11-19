@@ -1,2 +1,1 @@
-// Dashboard widget component exports
-export {};
+export { default as StatsCard } from './StatsCard';

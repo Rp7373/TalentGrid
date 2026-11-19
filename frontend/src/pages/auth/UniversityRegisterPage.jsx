@@ -15,36 +15,40 @@ export default function UniversityRegisterPage() {
 
   const [formData, setFormData] = useState({
     institutionName: '',
-    officialEmail: '',
-    contactPersonName: '',
+    department: '',
+    facultyName: '',
+    institutionalEmail: '',
     password: '',
     confirmPassword: '',
   });
 
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validate = () => {
     const newErrors = {};
     if (!formData.institutionName.trim()) {
-      newErrors.institutionName = 'University / Institution name is required';
+      newErrors.institutionName = 'University or college name is required';
     }
 
-    if (!formData.officialEmail.trim()) {
-      newErrors.officialEmail = 'Official institutional email is required';
-    } else if (!/\S+@\S+\.\S+/.test(formData.officialEmail)) {
-      newErrors.officialEmail = 'Please enter a valid institutional email address';
+    if (!formData.department.trim()) {
+      newErrors.department = 'Academic department is required';
     }
 
-    if (!formData.contactPersonName.trim()) {
-      newErrors.contactPersonName = 'Contact person / coordinator name is required';
+    if (!formData.facultyName.trim()) {
+      newErrors.facultyName = 'Verifier faculty or officer name is required';
+    }
+
+    if (!formData.institutionalEmail.trim()) {
+      newErrors.institutionalEmail = 'Official institutional email is required';
+    } else if (!/\S+@\S+\.\S+/.test(formData.institutionalEmail)) {
+      newErrors.institutionalEmail = 'Please enter a valid official email';
     }
 
     if (!formData.password) {
       newErrors.password = 'Password is required';
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters long';
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters';
     }
 
     if (!formData.confirmPassword) {
@@ -60,7 +64,7 @@ export default function UniversityRegisterPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!validate()) {
-      showToast({ type: 'error', message: 'Please correct validation errors.' });
+      showToast({ type: 'error', message: 'Please correct the validation errors.' });
       return;
     }
 
@@ -69,45 +73,26 @@ export default function UniversityRegisterPage() {
       setIsSubmitting(false);
       showToast({
         type: 'success',
-        message: 'University portal validated! Backend verification setup scheduled for Phase 2.',
+        message: 'University verifier registered in UI preview! Persistence scheduled for Phase 2.',
       });
       navigate('/university/dashboard');
-    }, 800);
+    }, 600);
   };
 
   return (
-    <div className="min-h-screen bg-surface-subtle flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       <Navbar />
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-        <div className="w-full max-w-md space-y-6">
+        <div className="w-full max-w-lg space-y-6">
           <div className="text-center space-y-2">
-            <Badge variant="secondary" size="sm">University Verifier Sign Up</Badge>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-primary tracking-tight">
-              Institutional Registration
+            <Badge variant="success" size="sm">University Portal</Badge>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+              Register University Verifier
             </h1>
-            <p className="text-xs sm:text-sm text-secondary-light">
-              Verify student credentials and bridge academia with industry projects.
+            <p className="text-xs sm:text-sm text-slate-500">
+              Authenticate student enrollment and empower students with verified credentials.
             </p>
-          </div>
-
-          {/* Role Switcher Tabs */}
-          <div className="grid grid-cols-3 gap-1 bg-slate-200/60 p-1 rounded-xl text-xs font-medium text-center">
-            <Link
-              to="/register/student"
-              className="py-1.5 rounded-lg text-secondary hover:text-primary hover:bg-surface/50 transition-colors"
-            >
-              Student
-            </Link>
-            <Link
-              to="/register/business"
-              className="py-1.5 rounded-lg text-secondary hover:text-primary hover:bg-surface/50 transition-colors"
-            >
-              Business
-            </Link>
-            <span className="py-1.5 rounded-lg bg-surface text-primary font-bold shadow-soft">
-              University
-            </span>
           </div>
 
           <Card padding="lg">
@@ -128,100 +113,121 @@ export default function UniversityRegisterPage() {
                 />
               </FormField>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  label="Academic Department"
+                  htmlFor="department"
+                  required
+                  error={errors.department}
+                >
+                  <Input
+                    id="department"
+                    name="department"
+                    value={formData.department}
+                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                    placeholder="e.g. School of Computer Applications"
+                    error={errors.department}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Faculty / Verifier Name"
+                  htmlFor="facultyName"
+                  required
+                  error={errors.facultyName}
+                >
+                  <Input
+                    id="facultyName"
+                    name="facultyName"
+                    value={formData.facultyName}
+                    onChange={(e) => setFormData({ ...formData, facultyName: e.target.value })}
+                    placeholder="e.g. Dr. Bilal Ahmed"
+                    error={errors.facultyName}
+                  />
+                </FormField>
+              </div>
+
               <FormField
-                label="Official Email Domain"
-                htmlFor="officialEmail"
+                label="Official University Email"
+                htmlFor="institutionalEmail"
                 required
-                error={errors.officialEmail}
-                hint="Must be an official .edu, .ac.in, or university domain"
+                error={errors.institutionalEmail}
+                hint="Requires an institutional domain email address (.edu / .ac.in / .in)"
               >
                 <Input
-                  id="officialEmail"
+                  id="institutionalEmail"
                   type="email"
-                  name="officialEmail"
-                  value={formData.officialEmail}
-                  onChange={(e) => setFormData({ ...formData, officialEmail: e.target.value })}
-                  placeholder="verifier@university.edu"
-                  error={errors.officialEmail}
+                  name="institutionalEmail"
+                  value={formData.institutionalEmail}
+                  onChange={(e) => setFormData({ ...formData, institutionalEmail: e.target.value })}
+                  placeholder="faculty@lpu.co.in"
+                  error={errors.institutionalEmail}
                 />
               </FormField>
 
-              <FormField
-                label="Authorized Verifier / Coordinator Name"
-                htmlFor="contactPersonName"
-                required
-                error={errors.contactPersonName}
-              >
-                <Input
-                  id="contactPersonName"
-                  name="contactPersonName"
-                  value={formData.contactPersonName}
-                  onChange={(e) => setFormData({ ...formData, contactPersonName: e.target.value })}
-                  placeholder="e.g. Dr. Bilal Ahmed"
-                  error={errors.contactPersonName}
-                />
-              </FormField>
-
-              <FormField
-                label="Password"
-                htmlFor="password"
-                required
-                error={errors.password}
-                hint="Minimum 8 characters"
-              >
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  name="password"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  placeholder="Create password"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  label="Password"
+                  htmlFor="password"
+                  required
                   error={errors.password}
-                  rightIcon={
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="text-slate-400 hover:text-slate-600 focus:outline-none"
-                    >
-                      {showPassword ? 'Hide' : 'Show'}
-                    </button>
-                  }
-                />
-              </FormField>
+                >
+                  <Input
+                    id="password"
+                    type="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    placeholder="Min 6 characters"
+                    error={errors.password}
+                  />
+                </FormField>
 
-              <FormField
-                label="Confirm Password"
-                htmlFor="confirmPassword"
-                required
-                error={errors.confirmPassword}
-              >
-                <Input
-                  id="confirmPassword"
-                  type={showPassword ? 'text' : 'password'}
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  placeholder="Confirm password"
+                <FormField
+                  label="Confirm Password"
+                  htmlFor="confirmPassword"
+                  required
                   error={errors.confirmPassword}
-                />
-              </FormField>
+                >
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
+                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                    placeholder="Re-enter password"
+                    error={errors.confirmPassword}
+                  />
+                </FormField>
+              </div>
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                isLoading={isSubmitting}
-                className="w-full mt-2"
-              >
-                Register University Verifier
-              </Button>
+              <div className="flex items-center gap-3 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  onClick={() => navigate('/')}
+                  className="w-1/3"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  isLoading={isSubmitting}
+                  className="w-2/3 bg-green-600 hover:bg-green-700"
+                >
+                  Register Verifier
+                </Button>
+              </div>
             </form>
           </Card>
 
-          <p className="text-center text-xs text-secondary-light">
-            Already registered?{' '}
-            <Link to="/login" className="font-semibold text-accent hover:underline">
-              Sign In
+          <p className="text-center text-xs text-slate-500">
+            Already verified?{' '}
+            <Link to="/login" className="font-semibold text-blue-600 hover:underline">
+              Sign in here
             </Link>
           </p>
         </div>

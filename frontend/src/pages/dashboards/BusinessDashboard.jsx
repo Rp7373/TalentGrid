@@ -4,6 +4,8 @@ import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
+import StatsCard from '../../components/common/StatsCard';
+import ApplicationCard from '../../components/applications/ApplicationCard';
 import useToast from '../../hooks/useToast';
 
 export default function BusinessDashboard() {
@@ -47,6 +49,7 @@ export default function BusinessDashboard() {
       proposed: '₹25,000',
       appliedAt: '2 hours ago',
       rating: '4.8 ★',
+      status: 'pending',
     },
     {
       id: 'cand-2',
@@ -57,6 +60,7 @@ export default function BusinessDashboard() {
       proposed: '₹32,000',
       appliedAt: 'Yesterday',
       rating: '4.9 ★',
+      status: 'pending',
     },
     {
       id: 'cand-3',
@@ -67,6 +71,7 @@ export default function BusinessDashboard() {
       proposed: '₹18,000',
       appliedAt: '2 days ago',
       rating: '4.6 ★',
+      status: 'pending',
     },
   ];
 
@@ -75,14 +80,14 @@ export default function BusinessDashboard() {
     setPostModalOpen(false);
     showToast({
       type: 'success',
-      message: 'Project published in UI demonstration mode! MongoDB persistence scheduled for Phase 4.',
+      message: 'Project posted in UI demonstration mode! MongoDB persistence scheduled for Phase 4.',
     });
   };
 
-  const handleApplicantDecision = (name, action) => {
+  const handleApplicantDecision = (applicant, action) => {
     showToast({
       type: 'info',
-      message: `Applicant "${name}" marked as ${action}. Applicant lifecycle connects in Phase 5.`,
+      message: `Applicant "${applicant.name}" marked as ${action}. Applicant lifecycle connects in Phase 5.`,
     });
   };
 
@@ -91,22 +96,21 @@ export default function BusinessDashboard() {
       role="business"
       userName="Vikram Sharma"
       userSubtitle="InnovateTech Pvt. Ltd. • Business Client"
-      userInitials="VS"
     >
-      <div className="space-y-8">
-        {/* Business Overview Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-line">
+      <div className="space-y-6">
+        {/* 1. Welcome & Actions Header */}
+        <div className="bg-white rounded-lg border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-primary">
-                Organization Dashboard
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-800">
+                InnovateTech Portal
               </h1>
-              <Badge variant="primary" size="sm">
+              <Badge variant="secondary" size="sm">
                 Verified Business
               </Badge>
             </div>
-            <p className="text-xs text-secondary-light mt-1">
-              InnovateTech Pvt. Ltd. • Manage projects, review proposals and track team collaborations.
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Publish project requirements, evaluate university talent proposals, and collaborate with developers.
             </p>
           </div>
 
@@ -124,57 +128,50 @@ export default function BusinessDashboard() {
           </Button>
         </div>
 
-        {/* Business Metric Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <Card padding="md">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Total Projects
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-primary mt-1">8</div>
-            <div className="text-xs text-secondary-light mt-1">3 currently open</div>
-          </Card>
-
-          <Card padding="md">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Total Applicants
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-accent mt-1">27</div>
-            <div className="text-xs text-emerald-600 mt-1 font-medium">9 verified students</div>
-          </Card>
-
-          <Card padding="md">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Active Contracts
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">2</div>
-            <div className="text-xs text-secondary-light mt-1">In collaboration workspace</div>
-          </Card>
-
-          <Card padding="md">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Hiring Rate
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-primary mt-1">94%</div>
-            <div className="text-xs text-secondary-light mt-1">Fast candidate selection</div>
-          </Card>
+        {/* 2. Statistics Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatsCard
+            title="Total Projects"
+            value="8"
+            description="3 currently open"
+            icon="💼"
+          />
+          <StatsCard
+            title="Total Applicants"
+            value="27"
+            description="9 verified students"
+            trend="+5 new this week"
+            trendType="positive"
+            icon="📥"
+          />
+          <StatsCard
+            title="Active Contracts"
+            value="2"
+            description="In milestone delivery"
+            icon="⚡"
+          />
+          <StatsCard
+            title="Selection Rate"
+            value="94%"
+            description="Fast candidate review"
+            icon="✓"
+          />
         </div>
 
-        {/* Published Projects Table */}
-        <div className="space-y-4">
+        {/* 3. Published Projects Table */}
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-primary">Published Project Listings</h2>
-              <p className="text-xs text-secondary-light">
-                Manage your open scopes and inspect candidate submissions.
-              </p>
+              <h2 className="text-base font-bold text-slate-800">Published Project Listings</h2>
+              <p className="text-xs text-slate-500">Track application counts and deadlines.</p>
             </div>
-            <span className="text-xs text-slate-400">3 of 8 active listings</span>
+            <span className="text-xs text-slate-500">Showing 3 of 8 active</span>
           </div>
 
           <Card padding="none" className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-surface-subtle border-b border-line text-slate-500 font-semibold uppercase tracking-wider">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="px-4 py-3">Project Title</th>
                     <th className="px-4 py-3">Status</th>
@@ -184,27 +181,27 @@ export default function BusinessDashboard() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line text-secondary">
+                <tbody className="divide-y divide-slate-200 text-slate-700">
                   {publishedProjects.map((proj) => (
-                    <tr key={proj.id} className="hover:bg-surface-subtle/60 transition-colors">
-                      <td className="px-4 py-3.5 font-semibold text-primary">{proj.title}</td>
-                      <td className="px-4 py-3.5">
+                    <tr key={proj.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3 font-semibold text-slate-800">{proj.title}</td>
+                      <td className="px-4 py-3">
                         {proj.status === 'open' ? (
-                          <Badge variant="success" size="sm">Open for Proposals</Badge>
+                          <Badge variant="success" size="sm">Open</Badge>
                         ) : (
-                          <Badge variant="accent" size="sm">In Collaboration</Badge>
+                          <Badge variant="primary" size="sm">In Progress</Badge>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 font-semibold text-accent">{proj.applicants} Candidates</td>
-                      <td className="px-4 py-3.5 font-mono text-primary">{proj.budget}</td>
-                      <td className="px-4 py-3.5 text-slate-500">{proj.deadline}</td>
-                      <td className="px-4 py-3.5 text-right">
+                      <td className="px-4 py-3 font-semibold text-blue-600">{proj.applicants} Candidates</td>
+                      <td className="px-4 py-3 font-mono font-medium text-slate-800">{proj.budget}</td>
+                      <td className="px-4 py-3 text-slate-500">{proj.deadline}</td>
+                      <td className="px-4 py-3 text-right">
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => showToast({ type: 'info', message: 'Applicant review pipeline connects in Phase 5.' })}
                         >
-                          Review Applicants
+                          Review ({proj.applicants})
                         </Button>
                       </td>
                     </tr>
@@ -215,62 +212,23 @@ export default function BusinessDashboard() {
           </Card>
         </div>
 
-        {/* Recent Applicants Section */}
-        <div className="space-y-4">
+        {/* 4. Candidate Applications Section */}
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-primary">Recent Candidates for Review</h2>
-              <p className="text-xs text-secondary-light">
-                Candidates who submitted proposals for your project listings.
-              </p>
+              <h2 className="text-base font-bold text-slate-800">Recent Candidate Applications</h2>
+              <p className="text-xs text-slate-500">Candidates awaiting proposal review.</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {recentApplicants.map((cand) => (
-              <Card key={cand.id} padding="md" className="flex flex-col justify-between">
-                <div>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h4 className="text-sm font-bold text-primary">{cand.name}</h4>
-                      <p className="text-[11px] text-slate-500">{cand.institution}</p>
-                    </div>
-                    {cand.verified ? (
-                      <Badge variant="success" size="sm" dot>Verified</Badge>
-                    ) : (
-                      <Badge variant="outline" size="sm">Independent</Badge>
-                    )}
-                  </div>
-
-                  <div className="mt-3 p-2.5 rounded-lg bg-surface-subtle text-xs space-y-1">
-                    <p className="text-[11px] text-slate-500">Target Project:</p>
-                    <p className="font-semibold text-primary truncate">{cand.project}</p>
-                    <div className="flex justify-between pt-1">
-                      <span className="text-slate-500">Offer: <strong className="text-primary">{cand.proposed}</strong></span>
-                      <span className="text-amber-600 font-bold">{cand.rating}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-line flex items-center justify-between gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 text-xs"
-                    onClick={() => handleApplicantDecision(cand.name, 'Shortlisted')}
-                  >
-                    Shortlist
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="flex-1 text-xs"
-                    onClick={() => handleApplicantDecision(cand.name, 'Selected for Collaboration')}
-                  >
-                    Select
-                  </Button>
-                </div>
-              </Card>
+              <ApplicationCard
+                key={cand.id}
+                application={cand}
+                onShortlist={(app) => handleApplicantDecision(app, 'Shortlisted')}
+                onSelect={(app) => handleApplicantDecision(app, 'Selected for Collaboration')}
+              />
             ))}
           </div>
         </div>
@@ -281,68 +239,83 @@ export default function BusinessDashboard() {
         isOpen={postModalOpen}
         onClose={() => setPostModalOpen(false)}
         title="Post a New Project Opportunity"
-        description="Publish a defined scope, required skills and budget for talent discovery."
+        description="Specify required skills, timeline, and budget in INR for talent discovery."
         footer={
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setPostModalOpen(false)}>
               Cancel
             </Button>
             <Button variant="primary" size="sm" onClick={handleCreateProject}>
-              Publish Project Listing
+              Publish Project
             </Button>
           </div>
         }
       >
-        <form className="space-y-3 py-2 text-xs" onSubmit={handleCreateProject}>
+        <form className="space-y-3 py-1 text-xs" onSubmit={handleCreateProject}>
           <div>
-            <label className="font-semibold text-secondary block mb-1">Project Title</label>
+            <label className="font-semibold text-slate-700 block mb-1">
+              Project Title <span className="text-red-500">*</span>
+            </label>
             <input
               type="text"
-              placeholder="e.g. Build University Event Management Web App"
+              required
+              placeholder="e.g. University Event Registration Web App"
               defaultValue="Mobile-Friendly Inventory Dashboard"
-              className="w-full rounded-lg border border-line p-2 text-xs"
+              className="w-full rounded-md border border-slate-300 p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="font-semibold text-secondary block mb-1">Budget (INR)</label>
+              <label className="font-semibold text-slate-700 block mb-1">
+                Budget (INR) <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
+                required
                 placeholder="₹25,000"
                 defaultValue="₹30,000"
-                className="w-full rounded-lg border border-line p-2 text-xs"
+                className="w-full rounded-md border border-slate-300 p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
             </div>
             <div>
-              <label className="font-semibold text-secondary block mb-1">Duration</label>
+              <label className="font-semibold text-slate-700 block mb-1">
+                Estimated Duration <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
+                required
                 placeholder="4 Weeks"
                 defaultValue="3 Weeks"
-                className="w-full rounded-lg border border-line p-2 text-xs"
+                className="w-full rounded-md border border-slate-300 p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
             </div>
           </div>
           <div>
-            <label className="font-semibold text-secondary block mb-1">Required Skills (Comma separated)</label>
+            <label className="font-semibold text-slate-700 block mb-1">
+              Required Skills (Comma separated) <span className="text-red-500">*</span>
+            </label>
             <input
               type="text"
+              required
               placeholder="React, Node.js, Tailwind CSS"
               defaultValue="React, Tailwind CSS, REST API"
-              className="w-full rounded-lg border border-line p-2 text-xs"
+              className="w-full rounded-md border border-slate-300 p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
             />
           </div>
           <div>
-            <label className="font-semibold text-secondary block mb-1">Project Description & Scope</label>
+            <label className="font-semibold text-slate-700 block mb-1">
+              Project Scope & Description <span className="text-red-500">*</span>
+            </label>
             <textarea
               rows={3}
-              placeholder="Detail deliverables and responsibilities..."
+              required
+              placeholder="Detail key deliverables and expectations..."
               defaultValue="Seeking a talented student or freelancer to create an inventory tracking web view with responsive charts and search filters."
-              className="w-full rounded-lg border border-line p-2 text-xs"
+              className="w-full rounded-md border border-slate-300 p-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
             />
           </div>
-          <p className="text-[11px] text-slate-500 italic">
-            *In Phase 1, project publication models frontend form interactions. Real persistence is scheduled for Phase 4.
+          <p className="text-[11px] text-slate-500">
+            *Phase 1 models frontend interactions; backend persistence connects in Phase 4.
           </p>
         </form>
       </Modal>

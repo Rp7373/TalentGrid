@@ -3,6 +3,7 @@ import DashboardLayout from '../../layouts/DashboardLayout';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
+import StatsCard from '../../components/common/StatsCard';
 import useToast from '../../hooks/useToast';
 
 export default function AdminDashboard() {
@@ -29,7 +30,7 @@ export default function AdminDashboard() {
       id: 'log-3',
       action: 'Proposal Selected for Collaboration',
       actor: 'ByteLabs AI (Business)',
-      target: 'AI-Based Resume Screening Tool (MVP)',
+      target: 'AI Resume Screening Interface',
       time: '3 hours ago',
       type: 'application',
     },
@@ -54,7 +55,7 @@ export default function AdminDashboard() {
   const handleModerate = (action) => {
     showToast({
       type: 'info',
-      message: `Admin operation "${action}" simulated. Administrative controls connect in Phase 7.`,
+      message: `Admin operation "${action}" simulated. Real administrative controls connect in Phase 7.`,
     });
   };
 
@@ -63,192 +64,179 @@ export default function AdminDashboard() {
       role="admin"
       userName="System Administrator"
       userSubtitle="TalentGrid Platform Security & Governance"
-      userInitials="SA"
     >
-      <div className="space-y-8">
-        {/* Platform Overview Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-line">
+      <div className="space-y-6">
+        {/* 1. Header */}
+        <div className="bg-white rounded-lg border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-primary">
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-800">
                 Platform Administration Console
               </h1>
               <Badge variant="danger" size="sm">
-                Superuser Access
+                Superuser
               </Badge>
             </div>
-            <p className="text-xs text-secondary-light mt-1">
-              Global marketplace health, tenant governance, and system-wide verification auditing.
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Global marketplace overview, tenant governance, and system-wide verification audit logs.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handleModerate('Generate Audit Report')}
+              onClick={() => handleModerate('Export Audit Report')}
             >
               Export System Log
             </Button>
             <Button
-              variant="danger"
+              variant="primary"
               size="sm"
-              onClick={() => handleModerate('System Health Probe')}
+              className="bg-blue-600 hover:bg-blue-700"
+              onClick={() => handleModerate('Run Security Health Probe')}
             >
-              Run Security Audit
+              Run System Audit
             </Button>
           </div>
         </div>
 
-        {/* Global Platform Metric Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <Card padding="md">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Total Platform Users
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-primary mt-1">
-              6,130
-            </div>
-            <div className="text-xs text-emerald-600 mt-1 font-medium">+142 this week</div>
-          </Card>
-
-          <Card padding="md">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Registered Businesses
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-accent mt-1">
-              810
-            </div>
-            <div className="text-xs text-secondary-light mt-1">794 verified tenants</div>
-          </Card>
-
-          <Card padding="md">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Enrolled Universities
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">
-              120
-            </div>
-            <div className="text-xs text-secondary-light mt-1">Institutional partners</div>
-          </Card>
-
-          <Card padding="md">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Project Marketplace
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-primary mt-1">
-              3,400+
-            </div>
-            <div className="text-xs text-secondary-light mt-1">Projects completed to date</div>
-          </Card>
+        {/* 2. Platform Statistics Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatsCard
+            title="Total Users"
+            value="6,130"
+            description="Across all 4 roles"
+            trend="+142 this week"
+            trendType="positive"
+            icon="👥"
+          />
+          <StatsCard
+            title="Businesses"
+            value="810"
+            description="794 verified tenants"
+            icon="🏢"
+          />
+          <StatsCard
+            title="Universities"
+            value="120"
+            description="Partner institutions"
+            icon="🏛️"
+          />
+          <StatsCard
+            title="Total Projects"
+            value="3,400+"
+            description="Delivered to date"
+            icon="💼"
+          />
         </div>
 
-        {/* User Distribution & Project Activity Summary */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* 3. Distribution & Project Lifecycle Overview */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* User Distribution by Role */}
-          <Card padding="md" className="lg:col-span-6">
+          <Card padding="md">
             <Card.Header>
-              <h3 className="text-sm font-bold text-primary">User Distribution by Role</h3>
+              <h3 className="text-sm font-bold text-slate-800">User Distribution by Role</h3>
               <Badge variant="secondary" size="sm">RBAC Enforced</Badge>
             </Card.Header>
-            <Card.Body className="space-y-4">
+            <Card.Body className="space-y-3.5">
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="font-semibold text-secondary">Students & Freelancers</span>
-                  <span className="font-bold text-primary">5,200 (84.8%)</span>
+                  <span className="font-semibold text-slate-700">Students & Freelancers</span>
+                  <span className="font-bold text-blue-600">5,200 (84.8%)</span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-accent h-2 rounded-full w-[84.8%]" />
+                  <div className="bg-blue-600 h-2 rounded-full w-[84.8%]" />
                 </div>
               </div>
 
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="font-semibold text-secondary">Businesses & Organizations</span>
-                  <span className="font-bold text-primary">810 (13.2%)</span>
+                  <span className="font-semibold text-slate-700">Businesses & Clients</span>
+                  <span className="font-bold text-blue-800">810 (13.2%)</span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-primary h-2 rounded-full w-[13.2%]" />
+                  <div className="bg-blue-800 h-2 rounded-full w-[13.2%]" />
                 </div>
               </div>
 
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="font-semibold text-secondary">University Verifiers</span>
-                  <span className="font-bold text-primary">120 (1.9%)</span>
+                  <span className="font-semibold text-slate-700">University Verifiers</span>
+                  <span className="font-bold text-green-600">120 (1.9%)</span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-emerald-500 h-2 rounded-full w-[1.9%]" />
+                  <div className="bg-green-600 h-2 rounded-full w-[1.9%]" />
                 </div>
               </div>
 
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="font-semibold text-secondary">Platform Administrators</span>
-                  <span className="font-bold text-primary">4 (0.1%)</span>
+                  <span className="font-semibold text-slate-700">Platform Administrators</span>
+                  <span className="font-bold text-red-600">4 (0.1%)</span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-red-500 h-2 rounded-full w-[1%]" />
+                  <div className="bg-red-600 h-2 rounded-full w-[1%]" />
                 </div>
               </div>
             </Card.Body>
           </Card>
 
-          {/* Project Lifecycle Distribution */}
-          <Card padding="md" className="lg:col-span-6">
+          {/* Project Status Breakdown */}
+          <Card padding="md">
             <Card.Header>
-              <h3 className="text-sm font-bold text-primary">Project Status Breakdown</h3>
-              <Badge variant="accent" size="sm">Marketplace Lifecycle</Badge>
+              <h3 className="text-sm font-bold text-slate-800">Project Lifecycle Status</h3>
+              <Badge variant="primary" size="sm">Active Marketplace</Badge>
             </Card.Header>
-            <Card.Body className="space-y-3">
-              <div className="flex items-center justify-between p-2 rounded-lg bg-surface-subtle text-xs">
-                <span className="text-secondary">Open Projects (Accepting Applications):</span>
-                <span className="font-bold text-emerald-600">84 Active</span>
+            <Card.Body className="space-y-2.5">
+              <div className="flex items-center justify-between p-2.5 rounded-md bg-slate-50 border border-slate-200 text-xs">
+                <span className="text-slate-600">Open for Proposals:</span>
+                <span className="font-bold text-green-600">84 Active Projects</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-surface-subtle text-xs">
-                <span className="text-secondary">In Progress (Active Collaborations):</span>
-                <span className="font-bold text-accent">62 Collaborations</span>
+              <div className="flex items-center justify-between p-2.5 rounded-md bg-slate-50 border border-slate-200 text-xs">
+                <span className="text-slate-600">In Progress (Active Collaboration):</span>
+                <span className="font-bold text-blue-600">62 Workspaces</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-surface-subtle text-xs">
-                <span className="text-secondary">Completed & Reviewed:</span>
-                <span className="font-bold text-primary">3,240 Delivered</span>
+              <div className="flex items-center justify-between p-2.5 rounded-md bg-slate-50 border border-slate-200 text-xs">
+                <span className="text-slate-600">Delivered & Reviewed:</span>
+                <span className="font-bold text-slate-800">3,240 Completed</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-surface-subtle text-xs">
-                <span className="text-secondary">Draft / Under Moderation:</span>
-                <span className="font-bold text-amber-600">14 In Review</span>
+              <div className="flex items-center justify-between p-2.5 rounded-md bg-slate-50 border border-slate-200 text-xs">
+                <span className="text-slate-600">Under Quality Review:</span>
+                <span className="font-bold text-amber-600">14 Moderated</span>
               </div>
             </Card.Body>
           </Card>
         </div>
 
-        {/* Platform Audit Trail Log */}
-        <div className="space-y-4">
+        {/* 4. Platform Audit Trail Log */}
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-primary">System Activity Audit Log</h2>
-              <p className="text-xs text-secondary-light">
-                Immutable event stream tracking critical business and authorization activities.
+              <h2 className="text-base font-bold text-slate-800">System Activity Audit Log</h2>
+              <p className="text-xs text-slate-500">
+                Immutable event stream tracking security, verification, and marketplace activities.
               </p>
             </div>
-            <span className="text-xs text-slate-400">Live demonstration records</span>
+            <span className="text-xs text-slate-500">Live demonstration records</span>
           </div>
 
           <Card padding="none" className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-surface-subtle border-b border-line text-slate-500 font-semibold uppercase tracking-wider">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
                   <tr>
-                    <th className="px-4 py-3">Event / Action</th>
+                    <th className="px-4 py-3">Event Action</th>
                     <th className="px-4 py-3">Actor</th>
                     <th className="px-4 py-3">Target Subject</th>
                     <th className="px-4 py-3">Timestamp</th>
-                    <th className="px-4 py-3 text-right">Action Type</th>
+                    <th className="px-4 py-3 text-right">Event Type</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line text-secondary">
+                <tbody className="divide-y divide-slate-200 text-slate-700">
                   {auditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-surface-subtle/60 transition-colors">
-                      <td className="px-4 py-3.5 font-bold text-primary">{log.action}</td>
+                    <tr key={log.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3.5 font-semibold text-slate-800">{log.action}</td>
                       <td className="px-4 py-3.5 text-slate-600">{log.actor}</td>
                       <td className="px-4 py-3.5 font-medium">{log.target}</td>
                       <td className="px-4 py-3.5 text-slate-500">{log.time}</td>

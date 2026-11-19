@@ -1,2 +1,1 @@
-// Application review & proposal component exports
-export {};
+export { default as ApplicationCard } from './ApplicationCard';

@@ -16,11 +16,12 @@ export default function StudentRegisterPage() {
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
+    university: '',
+    registrationNumber: '',
     password: '',
     confirmPassword: '',
   });
 
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -31,15 +32,19 @@ export default function StudentRegisterPage() {
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email address is required';
+      newErrors.email = 'University email address is required';
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = 'Please enter a valid email address';
     }
 
+    if (!formData.university.trim()) {
+      newErrors.university = 'University or college name is required';
+    }
+
     if (!formData.password) {
       newErrors.password = 'Password is required';
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters long';
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters';
     }
 
     if (!formData.confirmPassword) {
@@ -55,7 +60,7 @@ export default function StudentRegisterPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!validate()) {
-      showToast({ type: 'error', message: 'Please correct validation errors.' });
+      showToast({ type: 'error', message: 'Please correct the validation errors.' });
       return;
     }
 
@@ -64,45 +69,26 @@ export default function StudentRegisterPage() {
       setIsSubmitting(false);
       showToast({
         type: 'success',
-        message: 'Frontend registration validated! Data persistence is scheduled for Phase 2.',
+        message: 'Account registration registered in UI preview! User persistence scheduled for Phase 2.',
       });
       navigate('/student/dashboard');
-    }, 800);
+    }, 600);
   };
 
   return (
-    <div className="min-h-screen bg-surface-subtle flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       <Navbar />
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-        <div className="w-full max-w-md space-y-6">
+        <div className="w-full max-w-lg space-y-6">
           <div className="text-center space-y-2">
-            <Badge variant="accent" size="sm">Student & Freelancer Sign Up</Badge>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-primary tracking-tight">
-              Create Talent Account
+            <Badge variant="primary" size="sm">Student Registration</Badge>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+              Create Student Account
             </h1>
-            <p className="text-xs sm:text-sm text-secondary-light">
-              Join TalentGrid to discover real-world projects and showcase your portfolio.
+            <p className="text-xs sm:text-sm text-slate-500">
+              Join TalentGrid to discover project opportunities and get university verified.
             </p>
-          </div>
-
-          {/* Role Switcher Tabs */}
-          <div className="grid grid-cols-3 gap-1 bg-slate-200/60 p-1 rounded-xl text-xs font-medium text-center">
-            <span className="py-1.5 rounded-lg bg-surface text-primary font-bold shadow-soft">
-              Student
-            </span>
-            <Link
-              to="/register/business"
-              className="py-1.5 rounded-lg text-secondary hover:text-primary hover:bg-surface/50 transition-colors"
-            >
-              Business
-            </Link>
-            <Link
-              to="/register/university"
-              className="py-1.5 rounded-lg text-secondary hover:text-primary hover:bg-surface/50 transition-colors"
-            >
-              University
-            </Link>
           </div>
 
           <Card padding="lg">
@@ -124,10 +110,11 @@ export default function StudentRegisterPage() {
               </FormField>
 
               <FormField
-                label="Email Address"
+                label="University Email"
                 htmlFor="email"
                 required
                 error={errors.email}
+                hint="Use your institutional or active email address"
               >
                 <Input
                   id="email"
@@ -135,75 +122,105 @@ export default function StudentRegisterPage() {
                   name="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="ananya@university.edu"
+                  placeholder="student@lpu.in"
                   error={errors.email}
                 />
               </FormField>
 
-              <FormField
-                label="Password"
-                htmlFor="password"
-                required
-                error={errors.password}
-                hint="Minimum 8 characters with numbers or symbols"
-              >
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  name="password"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  placeholder="Create a strong password"
-                  error={errors.password}
-                  rightIcon={
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="text-slate-400 hover:text-slate-600 focus:outline-none"
-                    >
-                      {showPassword ? 'Hide' : 'Show'}
-                    </button>
-                  }
-                />
-              </FormField>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  label="University / Institution"
+                  htmlFor="university"
+                  required
+                  error={errors.university}
+                >
+                  <Input
+                    id="university"
+                    name="university"
+                    value={formData.university}
+                    onChange={(e) => setFormData({ ...formData, university: e.target.value })}
+                    placeholder="e.g. Lovely Professional University"
+                    error={errors.university}
+                  />
+                </FormField>
 
-              <FormField
-                label="Confirm Password"
-                htmlFor="confirmPassword"
-                required
-                error={errors.confirmPassword}
-              >
-                <Input
-                  id="confirmPassword"
-                  type={showPassword ? 'text' : 'password'}
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  placeholder="Re-enter your password"
-                  error={errors.confirmPassword}
-                />
-              </FormField>
-
-              <div className="text-[11px] text-slate-500 pt-1">
-                By registering, you agree to TalentGrid&apos;s Terms of Service and Privacy Policy.
+                <FormField
+                  label="Registration / Roll No."
+                  htmlFor="registrationNumber"
+                >
+                  <Input
+                    id="registrationNumber"
+                    name="registrationNumber"
+                    value={formData.registrationNumber}
+                    onChange={(e) => setFormData({ ...formData, registrationNumber: e.target.value })}
+                    placeholder="e.g. 12501923"
+                  />
+                </FormField>
               </div>
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                isLoading={isSubmitting}
-                className="w-full mt-2"
-              >
-                Create Student Account
-              </Button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  label="Password"
+                  htmlFor="password"
+                  required
+                  error={errors.password}
+                >
+                  <Input
+                    id="password"
+                    type="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    placeholder="Min 6 characters"
+                    error={errors.password}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Confirm Password"
+                  htmlFor="confirmPassword"
+                  required
+                  error={errors.confirmPassword}
+                >
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
+                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                    placeholder="Re-enter password"
+                    error={errors.confirmPassword}
+                  />
+                </FormField>
+              </div>
+
+              <div className="flex items-center gap-3 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  onClick={() => navigate('/')}
+                  className="w-1/3"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  isLoading={isSubmitting}
+                  className="w-2/3"
+                >
+                  Create Student Account
+                </Button>
+              </div>
             </form>
           </Card>
 
-          <p className="text-center text-xs text-secondary-light">
+          <p className="text-center text-xs text-slate-500">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-accent hover:underline">
-              Sign In
+            <Link to="/login" className="font-semibold text-blue-600 hover:underline">
+              Sign in here
             </Link>
           </p>
         </div>

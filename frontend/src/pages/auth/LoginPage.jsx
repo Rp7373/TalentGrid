@@ -44,7 +44,7 @@ export default function LoginPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!validate()) {
-      showToast({ type: 'error', message: 'Please fix validation errors to continue.' });
+      showToast({ type: 'error', message: 'Please correct the validation errors.' });
       return;
     }
 
@@ -54,34 +54,33 @@ export default function LoginPage() {
       setIsSubmitting(false);
       showToast({
         type: 'info',
-        message: 'Frontend UI Demo: Backend authentication will be connected in Phase 2.',
+        message: 'Frontend UI Demo: Backend authentication connects in Phase 2.',
       });
-      // Navigate to student dashboard as default demo view
       navigate('/student/dashboard');
-    }, 700);
+    }, 600);
   };
 
   const handleForgotPassword = (e) => {
     e.preventDefault();
     showToast({
       type: 'info',
-      message: 'Password reset workflow will be activated in Phase 2.',
+      message: 'Password recovery workflow will be connected in Phase 2.',
     });
   };
 
   return (
-    <div className="min-h-screen bg-surface-subtle flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       <Navbar />
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center space-y-2">
-            <Badge variant="accent" size="sm">Phase 1 UI Design</Badge>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-primary tracking-tight">
+            <Badge variant="primary" size="sm">Account Login</Badge>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
               Sign In to TalentGrid
             </h1>
-            <p className="text-xs sm:text-sm text-secondary-light">
-              Enter your credentials to access your project dashboard.
+            <p className="text-xs sm:text-sm text-slate-500">
+              Enter your credentials to access your workspace dashboard.
             </p>
           </div>
 
@@ -99,13 +98,8 @@ export default function LoginPage() {
                   name="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="name@example.com"
+                  placeholder="student@example.edu"
                   error={errors.email}
-                  leftIcon={
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
-                    </svg>
-                  }
                 />
               </FormField>
 
@@ -124,11 +118,6 @@ export default function LoginPage() {
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     placeholder="Enter your password"
                     error={errors.password}
-                    leftIcon={
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
-                    }
                     rightIcon={
                       <button
                         type="button"
@@ -153,12 +142,12 @@ export default function LoginPage() {
               </FormField>
 
               <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 cursor-pointer select-none text-secondary">
+                <label className="flex items-center gap-2 cursor-pointer select-none text-slate-600">
                   <input
                     type="checkbox"
                     checked={formData.rememberMe}
                     onChange={(e) => setFormData({ ...formData, rememberMe: e.target.checked })}
-                    className="rounded border-line text-accent focus:ring-accent"
+                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                   />
                   <span>Remember me</span>
                 </label>
@@ -166,26 +155,28 @@ export default function LoginPage() {
                 <a
                   href="#forgot"
                   onClick={handleForgotPassword}
-                  className="font-medium text-accent hover:underline"
+                  className="font-medium text-blue-600 hover:underline"
                 >
                   Forgot password?
                 </a>
               </div>
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                isLoading={isSubmitting}
-                className="w-full mt-2"
-              >
-                Sign In
-              </Button>
+              <div className="flex items-center gap-2 pt-2">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  isLoading={isSubmitting}
+                  className="w-full"
+                >
+                  Sign In
+                </Button>
+              </div>
             </form>
 
-            {/* Quick Demo Access Bar */}
-            <div className="mt-6 pt-5 border-t border-line">
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 text-center">
+            {/* Quick Demo Access Bar for Viva */}
+            <div className="mt-6 pt-5 border-t border-slate-200">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2 text-center">
                 Quick Role Demo Navigation:
               </span>
               <div className="grid grid-cols-2 gap-2 text-xs">
@@ -213,10 +204,10 @@ export default function LoginPage() {
             </div>
           </Card>
 
-          <p className="text-center text-xs text-secondary-light">
+          <p className="text-center text-xs text-slate-500">
             Don&apos;t have an account yet?{' '}
-            <Link to="/register/student" className="font-semibold text-accent hover:underline">
-              Create student account
+            <Link to="/register/student" className="font-semibold text-blue-600 hover:underline">
+              Register as student
             </Link>
           </p>
         </div>

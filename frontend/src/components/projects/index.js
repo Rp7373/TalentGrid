@@ -1,2 +1,1 @@
-// Project marketplace component exports
-export {};
+export { default as ProjectCard } from './ProjectCard';

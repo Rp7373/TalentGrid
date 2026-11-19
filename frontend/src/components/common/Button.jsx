@@ -11,14 +11,15 @@ export default function Button({
   onClick,
   ...props
 }) {
-  const baseStyles = 'inline-flex items-center justify-center font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none rounded-lg';
+  const baseStyles = 'inline-flex items-center justify-center font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed select-none rounded-md';
 
   const variants = {
-    primary: 'bg-accent text-white hover:bg-accent-hover focus:ring-accent shadow-sm',
-    secondary: 'bg-primary text-white hover:bg-primary-light focus:ring-primary shadow-sm',
-    outline: 'border border-line bg-surface text-secondary hover:bg-surface-subtle hover:text-primary focus:ring-accent shadow-soft',
-    ghost: 'text-secondary hover:bg-surface-subtle hover:text-primary focus:ring-accent',
-    danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-sm',
+    primary: 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500',
+    secondary: 'bg-blue-800 text-white hover:bg-blue-900 focus:ring-blue-800',
+    outline: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus:ring-blue-500',
+    ghost: 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus:ring-blue-500',
+    danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
+    success: 'bg-green-600 text-white hover:bg-green-700 focus:ring-green-500',
   };
 
   const sizes = {

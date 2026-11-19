@@ -9,7 +9,7 @@ export default function Navbar({ onOpenHealthModal }) {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      setIsScrolled(window.scrollY > 15);
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
@@ -18,6 +18,7 @@ export default function Navbar({ onOpenHealthModal }) {
   const navLinks = [
     { label: 'Home', to: '/' },
     { label: 'Explore Opportunities', to: '/#opportunities' },
+    { label: 'How It Works', to: '/#how-it-works' },
     { label: 'For Businesses', to: '/#businesses' },
     { label: 'For Universities', to: '/#universities' },
     { label: 'About', to: '/about' },
@@ -25,25 +26,23 @@ export default function Navbar({ onOpenHealthModal }) {
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full transition-all duration-200 ${
-        isScrolled
-          ? 'bg-surface/95 backdrop-blur-md border-b border-line shadow-soft'
-          : 'bg-surface border-b border-line/60'
+      className={`sticky top-0 z-40 w-full transition-colors bg-white ${
+        isScrolled ? 'border-b border-slate-200 shadow-sm' : 'border-b border-slate-200'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo & Brand */}
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:bg-accent transition-colors">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-md bg-blue-600 text-white flex items-center justify-center font-bold text-base shadow-sm">
               TG
             </div>
             <div className="flex flex-col">
-              <span className="text-lg font-bold tracking-tight text-primary leading-none">
+              <span className="text-lg font-bold tracking-tight text-slate-800 leading-none">
                 TalentGrid
               </span>
-              <span className="text-[10px] text-slate-500 font-medium tracking-wide">
-                Marketplace
+              <span className="text-[11px] text-slate-500 font-medium tracking-wide">
+                University Talent Marketplace
               </span>
             </div>
           </Link>
@@ -56,10 +55,10 @@ export default function Navbar({ onOpenHealthModal }) {
                 <Link
                   key={link.label}
                   to={link.to}
-                  className={`px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded-md text-xs lg:text-sm font-medium transition-colors ${
                     isActive
-                      ? 'text-accent bg-accent-subtle font-semibold'
-                      : 'text-secondary hover:text-primary hover:bg-surface-subtle'
+                      ? 'text-blue-600 bg-blue-50 font-semibold'
+                      : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
                   }`}
                 >
                   {link.label}
@@ -77,7 +76,7 @@ export default function Navbar({ onOpenHealthModal }) {
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors"
                 title="System Connectivity Check"
               >
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
                 <span>API Status</span>
               </button>
             )}
@@ -101,16 +100,16 @@ export default function Navbar({ onOpenHealthModal }) {
               <button
                 type="button"
                 onClick={onOpenHealthModal}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+                className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100"
                 aria-label="API Status"
               >
-                <span className="w-2 h-2 rounded-full bg-emerald-500 block" />
+                <span className="w-2 h-2 rounded-full bg-green-500 block" />
               </button>
             )}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-secondary hover:text-primary hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-accent"
+              className="p-2 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? (
@@ -129,21 +128,21 @@ export default function Navbar({ onOpenHealthModal }) {
 
       {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-line bg-surface px-4 pt-2 pb-6 space-y-3 animate-in slide-in-from-top-2 duration-150">
+        <div className="md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-5 space-y-3">
           <div className="space-y-1">
             {navLinks.map((link) => (
               <Link
                 key={link.label}
                 to={link.to}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-lg text-sm font-medium text-secondary hover:text-primary hover:bg-surface-subtle"
+                className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600"
               >
                 {link.label}
               </Link>
             ))}
           </div>
 
-          <div className="pt-3 border-t border-line space-y-2">
+          <div className="pt-3 border-t border-slate-200 space-y-2">
             <Link
               to="/login"
               onClick={() => setMobileMenuOpen(false)}
@@ -155,17 +154,17 @@ export default function Navbar({ onOpenHealthModal }) {
             </Link>
             <div className="grid grid-cols-3 gap-1.5 pt-1">
               <Link to="/register/student" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="secondary" size="sm" className="w-full text-[11px] px-1">
+                <Button variant="secondary" size="sm" className="w-full text-xs px-1">
                   Student
                 </Button>
               </Link>
               <Link to="/register/business" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="secondary" size="sm" className="w-full text-[11px] px-1">
+                <Button variant="secondary" size="sm" className="w-full text-xs px-1">
                   Business
                 </Button>
               </Link>
               <Link to="/register/university" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="secondary" size="sm" className="w-full text-[11px] px-1">
+                <Button variant="secondary" size="sm" className="w-full text-xs px-1">
                   University
                 </Button>
               </Link>

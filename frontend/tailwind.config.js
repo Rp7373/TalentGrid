@@ -8,48 +8,37 @@ export default {
     extend: {
       colors: {
         primary: {
-          DEFAULT: '#172554', // Deep Navy
-          light: '#1e3a8a',
-          dark: '#0f172a',
+          DEFAULT: '#2563EB', // Blue-600 (University Modern Blue)
+          hover: '#1D4ED8',   // Blue-700
+          light: '#3B82F6',   // Blue-500
+          dark: '#1E40AF',    // Blue-800
+          subtle: '#EFF6FF',  // Blue-50
         },
         secondary: {
-          DEFAULT: '#334155', // Slate
-          light: '#475569',
-          dark: '#1e293b',
+          DEFAULT: '#1E40AF', // Blue-800 (Deep Navy/Blue)
+          hover: '#1E3A8A',   // Blue-900
+          light: '#2563EB',   // Blue-600
         },
         accent: {
-          DEFAULT: '#4F46E5', // Indigo/Blue
-          hover: '#4338CA',
-          light: '#6366F1',
-          subtle: '#EEF2FF',
+          DEFAULT: '#2563EB',
+          hover: '#1D4ED8',
+          light: '#60A5FA',
+          subtle: '#EFF6FF',
         },
+        background: '#F8FAFC', // Slate-50
         surface: {
           DEFAULT: '#FFFFFF',
-          subtle: '#F8FAFC', // Off-white
+          subtle: '#F8FAFC',
           muted: '#F1F5F9',
         },
         line: {
-          DEFAULT: '#E2E8F0', // Light Slate Border
+          DEFAULT: '#E2E8F0', // Slate-200
           dark: '#CBD5E1',
         },
-        brand: {
-          50: '#eef2ff',
-          100: '#e0e7ff',
-          500: '#6366f1',
-          600: '#4f46e5',
-          700: '#4338ca',
-          900: '#172554',
-        }
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
-      boxShadow: {
-        'soft': '0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05)',
-        'card': '0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05)',
-        'dropdown': '0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05)',
-        'modal': '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
-      }
     },
   },
   plugins: [],

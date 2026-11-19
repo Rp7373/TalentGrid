@@ -2,37 +2,37 @@ import { Link } from 'react-router-dom';
 
 export default function Footer() {
   return (
-    <footer className="bg-primary text-slate-300 border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-8 lg:gap-12">
+    <footer className="bg-slate-900 text-slate-300 border-t border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Column 1: Brand Info */}
-          <div className="col-span-2 space-y-4">
-            <Link to="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-accent text-white flex items-center justify-center font-bold text-base shadow-sm">
+          <div className="md:col-span-1 space-y-3">
+            <Link to="/" className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-md bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
                 TG
               </div>
-              <span className="text-xl font-bold tracking-tight text-white">
+              <span className="text-lg font-bold text-white">
                 TalentGrid
               </span>
             </Link>
-            <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
-              Where Talent Meets Opportunity. A university–industry freelance and short-term project collaboration marketplace.
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Where Talent Meets Opportunity. A project-based university marketplace connecting students, universities, and businesses.
             </p>
-            <div className="pt-2 text-xs text-slate-500">
-              <span className="font-semibold text-slate-400">Academic Project Context:</span>
-              <p>Lovely Professional University • CAP646 MCA Capstone</p>
+            <div className="pt-2 text-xs text-slate-400">
+              <span className="font-semibold text-slate-300 block">Academic Context:</span>
+              <span>Lovely Professional University • MCA Capstone</span>
             </div>
           </div>
 
-          {/* Column 2: Platform */}
+          {/* Column 2: Quick Links */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
-              Platform
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-3">
+              Navigation
             </h4>
-            <ul className="space-y-2.5 text-xs text-slate-400">
+            <ul className="space-y-2 text-xs text-slate-400">
               <li>
                 <Link to="/#opportunities" className="hover:text-white transition-colors">
-                  Explore Projects
+                  Explore Opportunities
                 </Link>
               </li>
               <li>
@@ -42,7 +42,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link to="/#features" className="hover:text-white transition-colors">
-                  Key Features
+                  Core Features
                 </Link>
               </li>
               <li>
@@ -53,25 +53,25 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Column 3: For Stakeholders */}
+          {/* Column 3: Stakeholders */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
-              Stakeholders
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-3">
+              For Stakeholders
             </h4>
-            <ul className="space-y-2.5 text-xs text-slate-400">
+            <ul className="space-y-2 text-xs text-slate-400">
               <li>
                 <Link to="/register/student" className="hover:text-white transition-colors">
-                  For Students & Freelancers
+                  Student Registration
                 </Link>
               </li>
               <li>
                 <Link to="/register/business" className="hover:text-white transition-colors">
-                  For Businesses & Clients
+                  Business Registration
                 </Link>
               </li>
               <li>
                 <Link to="/register/university" className="hover:text-white transition-colors">
-                  For University Verifiers
+                  University Registration
                 </Link>
               </li>
               <li>
@@ -87,41 +87,36 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Column 4: Contact & Legal */}
+          {/* Column 4: Contact & Project Info */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
-              Contact & Trust
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-3">
+              Project Support
             </h4>
-            <ul className="space-y-2.5 text-xs text-slate-400">
-              <li className="text-slate-400">
-                <span className="block text-[11px] text-slate-500">Contact Inquiries:</span>
-                contact@talentgrid.internal
-              </li>
-              <li className="text-slate-400">
-                <span className="block text-[11px] text-slate-500">Support Desk:</span>
-                support@talentgrid.internal
-              </li>
-              <li className="pt-2">
-                <Link to="/about#privacy" className="hover:text-white transition-colors">
-                  Privacy Policy
-                </Link>
+            <ul className="space-y-2 text-xs text-slate-400">
+              <li>
+                <span className="text-slate-500 block text-[11px]">Contact Email:</span>
+                contact@talentgrid.local
               </li>
               <li>
-                <Link to="/about#terms" className="hover:text-white transition-colors">
-                  Terms & Conditions
+                <span className="text-slate-500 block text-[11px]">Technology Stack:</span>
+                React, Node.js, Express, MongoDB
+              </li>
+              <li className="pt-1">
+                <Link to="/about" className="text-blue-400 hover:underline">
+                  View Development Log →
                 </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div className="mt-8 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <p>
-            TalentGrid © 2026. All rights reserved. Built with the MERN stack.
+            TalentGrid © 2026. MERN Stack University Capstone Project.
           </p>
-          <div className="flex items-center gap-6">
-            <span>Phase 1 Frontend Foundation</span>
-            <span>Demonstration Environment</span>
+          <div className="flex items-center gap-4">
+            <span>Clean Architecture</span>
+            <span>University Demonstration</span>
           </div>
         </div>
       </div>
