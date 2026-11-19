@@ -12,7 +12,7 @@
 ## Approved Development Roadmap
 - **Phase 0:** Project Foundation *(Completed & Audited)*
 - **Phase 1:** Clean University UI/UX Foundation *(Completed)*
-- **Phase 2:** Authentication and Authorization *(Upcoming)*
+- **Phase 2:** Authentication and Authorization *(Completed & Audited)*
 - **Phase 3:** Profiles and University Verification *(Upcoming)*
 - **Phase 4:** Project Marketplace *(Upcoming)*
 - **Phase 5:** Application Management *(Upcoming)*
@@ -62,3 +62,38 @@
   - Frontend build: Passed (`vite build`, 62 modules transformed, 0 errors).
   - Frontend lint: Passed (`eslint .`, 0 errors, 0 warnings).
   - Backend integration: Passed (Express on port 5000, `GET /api/health` 200 OK).
+
+---
+
+### Phase 2: Authentication and Authorization
+- **Date:** 2026-11-20
+- **Status:** Completed & Audited (PASS)
+- **Objectives & Deliverables:**
+  1. **User Model & Data Integrity (`backend/src/models/User.js`):**
+     - Mongoose schema with `name`, `email` (normalized, lowercase, unique index), `password` (hashed with bcrypt, `select: false`), and `role` (`student`, `business`, `university`, `admin`).
+     - Subdocument schemas for `studentProfile`, `businessProfile`, and `universityProfile`.
+     - Automated `pre('save')` bcrypt password hashing hook with 10 salt rounds.
+     - Custom `matchPassword` method for secure credential comparison.
+     - Custom `toJSON` method stripping password and internal metadata.
+  2. **Security & JWT Infrastructure (`backend/src/utils/jwt.js` & `backend/src/middleware/`):**
+     - Signed JSON Web Token generation with 7-day expiration embedding verified user ID and role.
+     - HttpOnly, SameSite cookie transport mitigating client-side XSS vulnerability.
+     - Authentication middleware (`auth.middleware.js`) verifying JWT from HttpOnly cookie with Authorization Bearer header fallback.
+     - Role-based authorization middleware (`role.middleware.js`) enforcing 403 Forbidden for unauthorized roles.
+  3. **Backend API Endpoints (`backend/src/routes/auth.routes.js`):**
+     - `POST /api/auth/register/student`: Validates input, rejects duplicate emails with 409 Conflict, creates student account.
+     - `POST /api/auth/register/business`: Registers organization account with verified business subprofile.
+     - `POST /api/auth/register/university`: Registers institutional verifier account.
+     - `POST /api/auth/login`: Authenticates credentials with bcrypt, generates JWT, sets HttpOnly cookie.
+     - `GET /api/auth/me`: Retrieves authenticated user details for session persistence.
+     - `POST /api/auth/logout`: Clears authentication cookie and terminates session.
+     - Administrative provisioning (`seedAdmin.js`) requiring environment variable credentials.
+  4. **Frontend Context & Protected Routes (`frontend/src/`):**
+     - Native Fetch API service (`services/auth.service.js`) with `credentials: 'include'`.
+     - `AuthContext` and `useAuth` hook managing `{ user, isAuthenticated, isLoading, login, logout, register* }`.
+     - `ProtectedRoute` component enforcing authentication and role redirection.
+     - Form integration on `LoginPage`, `StudentRegisterPage`, `BusinessRegisterPage`, and `UniversityRegisterPage`.
+  5. **Verification Evidence:**
+     - 32 automated test assertions passing across encryption, JWT, role authorization, and endpoints.
+     - Production build: `vite build` completed cleanly (68 modules transformed).
+     - ESLint: 0 errors, 0 warnings.

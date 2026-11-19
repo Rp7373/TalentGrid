@@ -9,6 +9,7 @@ import StudentDashboard from '../pages/dashboards/StudentDashboard';
 import BusinessDashboard from '../pages/dashboards/BusinessDashboard';
 import UniversityDashboard from '../pages/dashboards/UniversityDashboard';
 import AdminDashboard from '../pages/dashboards/AdminDashboard';
+import ProtectedRoute from '../components/common/ProtectedRoute';
 
 export default function AppRoutes() {
   return (
@@ -21,11 +22,39 @@ export default function AppRoutes() {
       <Route path="/register/business" element={<BusinessRegisterPage />} />
       <Route path="/register/university" element={<UniversityRegisterPage />} />
 
-      {/* Role-Specific Dashboard Routes (Phase 1 UI Prototypes) */}
-      <Route path="/student/dashboard" element={<StudentDashboard />} />
-      <Route path="/business/dashboard" element={<BusinessDashboard />} />
-      <Route path="/university/dashboard" element={<UniversityDashboard />} />
-      <Route path="/admin/dashboard" element={<AdminDashboard />} />
+      {/* Role-Protected Dashboard Routes (Phase 2 Authenticated & Authorized) */}
+      <Route
+        path="/student/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/business/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['business']}>
+            <BusinessDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/university/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['university']}>
+            <UniversityDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Fallback Catch-All */}
       <Route path="*" element={<Navigate to="/" replace />} />

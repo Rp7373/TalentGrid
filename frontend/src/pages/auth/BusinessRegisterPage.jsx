@@ -7,10 +7,13 @@ import Input from '../../components/common/Input';
 import FormField from '../../components/common/FormField';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
+import ErrorMessage from '../../components/common/ErrorMessage';
+import useAuth from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
 
 export default function BusinessRegisterPage() {
   const navigate = useNavigate();
+  const { registerBusiness } = useAuth();
   const { showToast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -23,6 +26,7 @@ export default function BusinessRegisterPage() {
   });
 
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validate = () => {
@@ -44,7 +48,7 @@ export default function BusinessRegisterPage() {
     if (!formData.password) {
       newErrors.password = 'Password is required';
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = 'Password must be at least 6 characters long';
     }
 
     if (!formData.confirmPassword) {
@@ -57,22 +61,38 @@ export default function BusinessRegisterPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
+
     if (!validate()) {
       showToast({ type: 'error', message: 'Please correct the validation errors.' });
       return;
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      await registerBusiness({
+        companyName: formData.companyName,
+        contactPerson: formData.contactPerson,
+        workEmail: formData.workEmail,
+        website: formData.website,
+        password: formData.password,
+      });
+
       showToast({
         type: 'success',
-        message: 'Business account created in UI preview! Persistence scheduled for Phase 2.',
+        message: 'Business account created successfully! Please sign in with your credentials.',
       });
-      navigate('/business/dashboard');
-    }, 600);
+
+      navigate('/login');
+    } catch (err) {
+      const message = err.message || 'Registration failed. Please try again.';
+      setSubmitError(message);
+      showToast({ type: 'error', message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -92,6 +112,15 @@ export default function BusinessRegisterPage() {
           </div>
 
           <Card padding="lg">
+            {submitError && (
+              <div className="mb-4">
+                <ErrorMessage
+                  title="Registration Error"
+                  message={submitError}
+                />
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <FormField
                 label="Company / Organization Name"
@@ -103,9 +132,13 @@ export default function BusinessRegisterPage() {
                   id="companyName"
                   name="companyName"
                   value={formData.companyName}
-                  onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, companyName: e.target.value });
+                    if (errors.companyName) setErrors({ ...errors, companyName: '' });
+                  }}
                   placeholder="e.g. InnovateTech Solutions Pvt. Ltd."
                   error={errors.companyName}
+                  disabled={isSubmitting}
                 />
               </FormField>
 
@@ -120,14 +153,18 @@ export default function BusinessRegisterPage() {
                     id="contactPerson"
                     name="contactPerson"
                     value={formData.contactPerson}
-                    onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, contactPerson: e.target.value });
+                      if (errors.contactPerson) setErrors({ ...errors, contactPerson: '' });
+                    }}
                     placeholder="e.g. Vikram Sharma"
                     error={errors.contactPerson}
+                    disabled={isSubmitting}
                   />
                 </FormField>
 
                 <FormField
-                  label="Work Email"
+                  label="Business Work Email"
                   htmlFor="workEmail"
                   required
                   error={errors.workEmail}
@@ -137,9 +174,13 @@ export default function BusinessRegisterPage() {
                     type="email"
                     name="workEmail"
                     value={formData.workEmail}
-                    onChange={(e) => setFormData({ ...formData, workEmail: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, workEmail: e.target.value });
+                      if (errors.workEmail) setErrors({ ...errors, workEmail: '' });
+                    }}
                     placeholder="vikram@innovatetech.in"
                     error={errors.workEmail}
+                    disabled={isSubmitting}
                   />
                 </FormField>
               </div>
@@ -155,6 +196,7 @@ export default function BusinessRegisterPage() {
                   value={formData.website}
                   onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                   placeholder="https://innovatetech.in"
+                  disabled={isSubmitting}
                 />
               </FormField>
 
@@ -170,9 +212,13 @@ export default function BusinessRegisterPage() {
                     type="password"
                     name="password"
                     value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, password: e.target.value });
+                      if (errors.password) setErrors({ ...errors, password: '' });
+                    }}
                     placeholder="Min 6 characters"
                     error={errors.password}
+                    disabled={isSubmitting}
                   />
                 </FormField>
 
@@ -187,9 +233,13 @@ export default function BusinessRegisterPage() {
                     type="password"
                     name="confirmPassword"
                     value={formData.confirmPassword}
-                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, confirmPassword: e.target.value });
+                      if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: '' });
+                    }}
                     placeholder="Re-enter password"
                     error={errors.confirmPassword}
+                    disabled={isSubmitting}
                   />
                 </FormField>
               </div>
@@ -201,6 +251,7 @@ export default function BusinessRegisterPage() {
                   size="md"
                   onClick={() => navigate('/')}
                   className="w-1/3"
+                  disabled={isSubmitting}
                 >
                   Cancel
                 </Button>

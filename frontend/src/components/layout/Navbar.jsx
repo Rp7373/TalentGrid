@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Button from '../common/Button';
+import useAuth from '../../hooks/useAuth';
 
 export default function Navbar({ onOpenHealthModal }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const { user, isAuthenticated, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -23,6 +25,8 @@ export default function Navbar({ onOpenHealthModal }) {
     { label: 'For Universities', to: '/#universities' },
     { label: 'About', to: '/about' },
   ];
+
+  const roleDashboard = user ? `/${user.role}/dashboard` : '/student/dashboard';
 
   return (
     <header
@@ -81,17 +85,32 @@ export default function Navbar({ onOpenHealthModal }) {
               </button>
             )}
 
-            <Link to="/login">
-              <Button variant="ghost" size="sm">
-                Log In
-              </Button>
-            </Link>
+            {isAuthenticated && user ? (
+              <div className="flex items-center gap-2">
+                <Link to={roleDashboard}>
+                  <Button variant="outline" size="sm">
+                    Dashboard ({user.name.split(' ')[0]})
+                  </Button>
+                </Link>
+                <Button variant="ghost" size="sm" onClick={logout}>
+                  Sign Out
+                </Button>
+              </div>
+            ) : (
+              <>
+                <Link to="/login">
+                  <Button variant="ghost" size="sm">
+                    Log In
+                  </Button>
+                </Link>
 
-            <Link to="/register/student">
-              <Button variant="primary" size="sm">
-                Get Started
-              </Button>
-            </Link>
+                <Link to="/register/student">
+                  <Button variant="primary" size="sm">
+                    Get Started
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Hamburger */}
@@ -143,32 +162,59 @@ export default function Navbar({ onOpenHealthModal }) {
           </div>
 
           <div className="pt-3 border-t border-slate-200 space-y-2">
-            <Link
-              to="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block w-full"
-            >
-              <Button variant="outline" size="md" className="w-full">
-                Log In
-              </Button>
-            </Link>
-            <div className="grid grid-cols-3 gap-1.5 pt-1">
-              <Link to="/register/student" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="secondary" size="sm" className="w-full text-xs px-1">
-                  Student
+            {isAuthenticated && user ? (
+              <div className="space-y-2">
+                <Link
+                  to={roleDashboard}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block w-full"
+                >
+                  <Button variant="primary" size="md" className="w-full">
+                    Go to {user.role} Dashboard
+                  </Button>
+                </Link>
+                <Button
+                  variant="outline"
+                  size="md"
+                  className="w-full"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    logout();
+                  }}
+                >
+                  Sign Out
                 </Button>
-              </Link>
-              <Link to="/register/business" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="secondary" size="sm" className="w-full text-xs px-1">
-                  Business
-                </Button>
-              </Link>
-              <Link to="/register/university" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="secondary" size="sm" className="w-full text-xs px-1">
-                  University
-                </Button>
-              </Link>
-            </div>
+              </div>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block w-full"
+                >
+                  <Button variant="outline" size="md" className="w-full">
+                    Log In
+                  </Button>
+                </Link>
+                <div className="grid grid-cols-3 gap-1.5 pt-1">
+                  <Link to="/register/student" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="secondary" size="sm" className="w-full text-xs px-1">
+                      Student
+                    </Button>
+                  </Link>
+                  <Link to="/register/business" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="secondary" size="sm" className="w-full text-xs px-1">
+                      Business
+                    </Button>
+                  </Link>
+                  <Link to="/register/university" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="secondary" size="sm" className="w-full text-xs px-1">
+                      University
+                    </Button>
+                  </Link>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

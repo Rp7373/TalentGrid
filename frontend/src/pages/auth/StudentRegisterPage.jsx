@@ -7,10 +7,13 @@ import Input from '../../components/common/Input';
 import FormField from '../../components/common/FormField';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
+import ErrorMessage from '../../components/common/ErrorMessage';
+import useAuth from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
 
 export default function StudentRegisterPage() {
   const navigate = useNavigate();
+  const { registerStudent } = useAuth();
   const { showToast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -23,12 +26,15 @@ export default function StudentRegisterPage() {
   });
 
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validate = () => {
     const newErrors = {};
     if (!formData.fullName.trim()) {
       newErrors.fullName = 'Full name is required';
+    } else if (formData.fullName.trim().length < 2) {
+      newErrors.fullName = 'Full name must be at least 2 characters';
     }
 
     if (!formData.email.trim()) {
@@ -37,14 +43,10 @@ export default function StudentRegisterPage() {
       newErrors.email = 'Please enter a valid email address';
     }
 
-    if (!formData.university.trim()) {
-      newErrors.university = 'University or college name is required';
-    }
-
     if (!formData.password) {
       newErrors.password = 'Password is required';
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = 'Password must be at least 6 characters long';
     }
 
     if (!formData.confirmPassword) {
@@ -57,22 +59,38 @@ export default function StudentRegisterPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
+
     if (!validate()) {
       showToast({ type: 'error', message: 'Please correct the validation errors.' });
       return;
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      await registerStudent({
+        fullName: formData.fullName,
+        email: formData.email,
+        password: formData.password,
+        university: formData.university,
+        registrationNumber: formData.registrationNumber,
+      });
+
       showToast({
         type: 'success',
-        message: 'Account registration registered in UI preview! User persistence scheduled for Phase 2.',
+        message: 'Account created successfully! Please sign in with your credentials.',
       });
-      navigate('/student/dashboard');
-    }, 600);
+
+      navigate('/login');
+    } catch (err) {
+      const message = err.message || 'Registration failed. Please try again.';
+      setSubmitError(message);
+      showToast({ type: 'error', message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -92,6 +110,15 @@ export default function StudentRegisterPage() {
           </div>
 
           <Card padding="lg">
+            {submitError && (
+              <div className="mb-4">
+                <ErrorMessage
+                  title="Registration Error"
+                  message={submitError}
+                />
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <FormField
                 label="Full Name"
@@ -103,27 +130,35 @@ export default function StudentRegisterPage() {
                   id="fullName"
                   name="fullName"
                   value={formData.fullName}
-                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, fullName: e.target.value });
+                    if (errors.fullName) setErrors({ ...errors, fullName: '' });
+                  }}
                   placeholder="e.g. Ananya Patel"
                   error={errors.fullName}
+                  disabled={isSubmitting}
                 />
               </FormField>
 
               <FormField
-                label="University Email"
+                label="Email Address"
                 htmlFor="email"
                 required
                 error={errors.email}
-                hint="Use your institutional or active email address"
+                hint="Your active university or personal email"
               >
                 <Input
                   id="email"
                   type="email"
                   name="email"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, email: e.target.value });
+                    if (errors.email) setErrors({ ...errors, email: '' });
+                  }}
                   placeholder="student@lpu.in"
                   error={errors.email}
+                  disabled={isSubmitting}
                 />
               </FormField>
 
@@ -131,8 +166,6 @@ export default function StudentRegisterPage() {
                 <FormField
                   label="University / Institution"
                   htmlFor="university"
-                  required
-                  error={errors.university}
                 >
                   <Input
                     id="university"
@@ -140,7 +173,7 @@ export default function StudentRegisterPage() {
                     value={formData.university}
                     onChange={(e) => setFormData({ ...formData, university: e.target.value })}
                     placeholder="e.g. Lovely Professional University"
-                    error={errors.university}
+                    disabled={isSubmitting}
                   />
                 </FormField>
 
@@ -154,6 +187,7 @@ export default function StudentRegisterPage() {
                     value={formData.registrationNumber}
                     onChange={(e) => setFormData({ ...formData, registrationNumber: e.target.value })}
                     placeholder="e.g. 12501923"
+                    disabled={isSubmitting}
                   />
                 </FormField>
               </div>
@@ -170,9 +204,13 @@ export default function StudentRegisterPage() {
                     type="password"
                     name="password"
                     value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, password: e.target.value });
+                      if (errors.password) setErrors({ ...errors, password: '' });
+                    }}
                     placeholder="Min 6 characters"
                     error={errors.password}
+                    disabled={isSubmitting}
                   />
                 </FormField>
 
@@ -187,9 +225,13 @@ export default function StudentRegisterPage() {
                     type="password"
                     name="confirmPassword"
                     value={formData.confirmPassword}
-                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, confirmPassword: e.target.value });
+                      if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: '' });
+                    }}
                     placeholder="Re-enter password"
                     error={errors.confirmPassword}
+                    disabled={isSubmitting}
                   />
                 </FormField>
               </div>
@@ -201,6 +243,7 @@ export default function StudentRegisterPage() {
                   size="md"
                   onClick={() => navigate('/')}
                   className="w-1/3"
+                  disabled={isSubmitting}
                 >
                   Cancel
                 </Button>
@@ -211,7 +254,7 @@ export default function StudentRegisterPage() {
                   isLoading={isSubmitting}
                   className="w-2/3"
                 >
-                  Create Student Account
+                  Register Account
                 </Button>
               </div>
             </form>

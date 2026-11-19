@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
 import Button from '../../components/common/Button';
@@ -7,10 +7,21 @@ import Input from '../../components/common/Input';
 import FormField from '../../components/common/FormField';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
+import ErrorMessage from '../../components/common/ErrorMessage';
+import useAuth from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
+
+const roleDashboardMap = {
+  student: '/student/dashboard',
+  business: '/business/dashboard',
+  university: '/university/dashboard',
+  admin: '/admin/dashboard',
+};
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
   const { showToast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -21,6 +32,7 @@ export default function LoginPage() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validate = () => {
@@ -41,30 +53,45 @@ export default function LoginPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
+
     if (!validate()) {
       showToast({ type: 'error', message: 'Please correct the validation errors.' });
       return;
     }
 
     setIsSubmitting(true);
-    // Simulate UI submission
-    setTimeout(() => {
-      setIsSubmitting(false);
-      showToast({
-        type: 'info',
-        message: 'Frontend UI Demo: Backend authentication connects in Phase 2.',
+    try {
+      const user = await login({
+        email: formData.email,
+        password: formData.password,
       });
-      navigate('/student/dashboard');
-    }, 600);
+
+      showToast({
+        type: 'success',
+        message: `Welcome back, ${user.name}!`,
+      });
+
+      // Redirect to the originally requested route, or the user's role-specific dashboard
+      const requestedFrom = location.state?.from?.pathname;
+      const targetDestination = requestedFrom || roleDashboardMap[user.role] || '/';
+      navigate(targetDestination, { replace: true });
+    } catch (err) {
+      const message = err.message || 'Invalid email address or password.';
+      setSubmitError(message);
+      showToast({ type: 'error', message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleForgotPassword = (e) => {
     e.preventDefault();
     showToast({
       type: 'info',
-      message: 'Password recovery workflow will be connected in Phase 2.',
+      message: 'Password recovery workflow will be connected in Phase 6 notification service.',
     });
   };
 
@@ -75,16 +102,25 @@ export default function LoginPage() {
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center space-y-2">
-            <Badge variant="primary" size="sm">Account Login</Badge>
+            <Badge variant="primary" size="sm">Phase 2 Authentication</Badge>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
               Sign In to TalentGrid
             </h1>
             <p className="text-xs sm:text-sm text-slate-500">
-              Enter your credentials to access your workspace dashboard.
+              Enter your verified credentials to access your workspace dashboard.
             </p>
           </div>
 
           <Card padding="lg">
+            {submitError && (
+              <div className="mb-4">
+                <ErrorMessage
+                  title="Authentication Failed"
+                  message={submitError}
+                />
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <FormField
                 label="Email Address"
@@ -97,9 +133,13 @@ export default function LoginPage() {
                   type="email"
                   name="email"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, email: e.target.value });
+                    if (errors.email) setErrors({ ...errors, email: '' });
+                  }}
                   placeholder="student@example.edu"
                   error={errors.email}
+                  disabled={isSubmitting}
                 />
               </FormField>
 
@@ -115,9 +155,13 @@ export default function LoginPage() {
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, password: e.target.value });
+                      if (errors.password) setErrors({ ...errors, password: '' });
+                    }}
                     placeholder="Enter your password"
                     error={errors.password}
+                    disabled={isSubmitting}
                     rightIcon={
                       <button
                         type="button"
@@ -174,30 +218,25 @@ export default function LoginPage() {
               </div>
             </form>
 
-            {/* Quick Demo Access Bar for Viva */}
-            <div className="mt-6 pt-5 border-t border-slate-200">
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2 text-center">
-                Quick Role Demo Navigation:
+            {/* Registration Links */}
+            <div className="mt-6 pt-5 border-t border-slate-200 text-center space-y-2">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Register New Role:
               </span>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <Link to="/student/dashboard">
+              <div className="grid grid-cols-3 gap-1.5 text-xs">
+                <Link to="/register/student">
                   <Button variant="outline" size="sm" className="w-full text-xs">
-                    👨‍🎓 Student
+                    Student
                   </Button>
                 </Link>
-                <Link to="/business/dashboard">
+                <Link to="/register/business">
                   <Button variant="outline" size="sm" className="w-full text-xs">
-                    🏢 Business
+                    Business
                   </Button>
                 </Link>
-                <Link to="/university/dashboard">
+                <Link to="/register/university">
                   <Button variant="outline" size="sm" className="w-full text-xs">
-                    🏛️ University
-                  </Button>
-                </Link>
-                <Link to="/admin/dashboard">
-                  <Button variant="outline" size="sm" className="w-full text-xs">
-                    🛡️ Admin
+                    University
                   </Button>
                 </Link>
               </div>
@@ -207,7 +246,7 @@ export default function LoginPage() {
           <p className="text-center text-xs text-slate-500">
             Don&apos;t have an account yet?{' '}
             <Link to="/register/student" className="font-semibold text-blue-600 hover:underline">
-              Register as student
+              Create student account
             </Link>
           </p>
         </div>

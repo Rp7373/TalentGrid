@@ -47,20 +47,23 @@ TalentGrid/
 │   ├── src/
 │   │   ├── assets/             # Images, static resources
 │   │   ├── components/         # Organized component hierarchy
-│   │   │   ├── common/         # 17 reusable UI primitives (Button, Card, Modal, etc.)
+│   │   │   ├── common/         # 18 reusable UI primitives (Button, Card, Modal, ProtectedRoute, etc.)
 │   │   │   ├── layout/         # Navbar, Footer, DashboardSidebar
 │   │   │   ├── projects/       # Project marketplace components
 │   │   │   ├── applications/   # Application & proposal components
 │   │   │   └── dashboard/      # Role-specific dashboard widgets
 │   │   ├── constants/          # Application constants & enums
-│   │   ├── context/            # React context providers (ToastContext)
-│   │   ├── hooks/              # Custom reusable React hooks (useToast)
+│   │   ├── context/            # React context providers (AuthContext, ToastContext)
+│   │   ├── hooks/              # Custom reusable React hooks (useAuth, useToast)
 │   │   ├── layouts/            # Page layouts & wrappers (DashboardLayout)
 │   │   ├── pages/              # View pages & route targets
-│   │   ├── routes/             # Client-side router configuration (AppRoutes)
-│   │   ├── services/           # Native Fetch API interaction layer
+│   │   │   ├── auth/           # LoginPage, StudentRegisterPage, BusinessRegisterPage, UniversityRegisterPage
+│   │   │   ├── dashboard/      # StudentDashboard, BusinessDashboard, UniversityDashboard, AdminDashboard
+│   │   │   └── ...             # Public pages (Landing, Projects, HowItWorks, etc.)
+│   │   ├── routes/             # Client-side router configuration (AppRoutes, ProtectedRoute)
+│   │   ├── services/           # Native Fetch API interaction layer (auth.service.js, api.service.js)
 │   │   ├── utils/              # Helper & formatting utilities
-│   │   ├── App.jsx             # Main application component
+│   │   ├── App.jsx             # Main application component wrapped in AuthProvider & ToastProvider
 │   │   ├── index.css           # Global stylesheet & Tailwind directives
 │   │   └── main.jsx            # React root mount entry point
 │   ├── .env.example            # Frontend environment template
@@ -77,24 +80,37 @@ TalentGrid/
 │   │   │   └── db.js           # Mongoose MongoDB connection module
 │   │   ├── constants/          # System constants, roles, and status codes
 │   │   ├── controllers/        # Request handlers & HTTP response logic
-│   │   │   └── health.controller.js
+│   │   │   ├── auth.controller.js # Auth endpoints (register, login, me, logout)
+│   │   │   └── health.controller.js # GET /api/health
 │   │   ├── middleware/         # Express middlewares
+│   │   │   ├── auth.middleware.js # JWT verification & req.user attachment
+│   │   │   ├── role.middleware.js # authorizeRoles RBAC enforcement
+│   │   │   ├── cookieParser.js # Zero-dependency cookie parser
 │   │   │   ├── errorHandler.js # Centralized error handler
 │   │   │   └── notFoundHandler.js # 404 route handler
 │   │   ├── models/             # Mongoose schemas & data models
+│   │   │   ├── User.js         # User schema with subdocuments, bcrypt hash, matchPassword
+│   │   │   └── index.js        # Model barrel export
 │   │   ├── routes/             # REST route endpoints
+│   │   │   ├── auth.routes.js  # /api/auth/* endpoints
 │   │   │   └── health.routes.js # GET /api/health
 │   │   ├── services/           # Domain business logic layer
 │   │   ├── utils/              # Backend helper utilities & responders
-│   │   ├── validators/         # Input validation schemas
+│   │   │   ├── jwt.js          # JWT sign, setAuthCookie, clearAuthCookie
+│   │   │   └── seedAdmin.js    # Secure admin CLI provisioning script
+│   │   ├── validators/         # Input validation schemas (express-validator)
+│   │   │   └── auth.validators.js # Registration & login validation rules
 │   │   ├── app.js              # Express app configuration & middleware pipeline
 │   │   └── server.js           # Server bootstrap & HTTP listener
 │   ├── .env.example            # Backend environment template
 │   └── package.json            # Backend dependencies and scripts
 │
 ├── docs/                       # Project documentation
-│   ├── ACADEMIC_REQUIREMENTS.md# University requirements traceability matrix
-│   └── DEVELOPMENT_LOG.md      # Chronological development log
+│   ├── ACADEMIC_REQUIREMENTS.md# University requirements traceability matrix (15 CA3 criteria)
+│   ├── DEVELOPMENT_LOG.md      # Chronological development log
+│   ├── API_DOCUMENTATION.md    # Complete REST API reference with examples
+│   ├── DATABASE_SCHEMA.md      # MongoDB Mongoose schema specifications
+│   └── ARCHITECTURE.md         # System architecture and security reference
 │
 ├── .gitignore                  # Git exclusions for dependencies and sensitive env files
 └── README.md                   # Project documentation
@@ -147,7 +163,13 @@ PORT=5000
 NODE_ENV=development
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/talentgrid
 JWT_SECRET=your_super_secret_jwt_key_here
+JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
+
+# Admin Provisioning (used by npm run seed:admin)
+ADMIN_NAME=Platform Administrator
+ADMIN_EMAIL=admin@talentgrid.edu
+ADMIN_PASSWORD=AdminSecurePassword123!
 ```
 
 > **Security Note:** Never commit `.env` files to source control. They are strictly ignored by `.gitignore`.
@@ -165,7 +187,45 @@ VITE_API_BASE_URL=http://localhost:5000/api
 
 ---
 
-## 6. Running the Application
+## 6. Authentication & Authorization (Phase 2)
+
+TalentGrid implements role-based access control (RBAC) with secure session handling via standard HttpOnly cookies and JSON Web Tokens.
+
+### Role Hierarchy
+1. **Student / Professional (`student`):** Access to profile creation, proposal submissions, project discovery, and Student Dashboard (`/student/dashboard`).
+2. **Business / Employer (`business`):** Access to project creation, proposal review, freelancer hiring, and Business Dashboard (`/business/dashboard`).
+3. **University / Institution (`university`):** Access to student credential verification, academic partnership tracking, and University Dashboard (`/university/dashboard`).
+4. **Platform Administrator (`admin`):** Access to platform oversight, compliance, user moderation, and Admin Dashboard (`/admin/dashboard`).
+
+### Key Security Measures
+- **HttpOnly Cookies:** JWT tokens are issued in HttpOnly, SameSite cookies to protect against Cross-Site Scripting (XSS) attacks.
+- **Bcrypt Hashing:** Passwords hashed using bcrypt with 10 salt rounds before database persistence.
+- **Backend Authority:** Roles are strictly verified on the server via `authorizeRoles(...)` middleware; client-supplied role values are ignored during authorization.
+- **Protected Client Routes:** Frontend `ProtectedRoute` component guards all dashboard paths, redirecting unauthenticated users to `/login` and redirecting unauthorized roles to their authorized home dashboard.
+- **Restricted Admin Provisioning:** Admin accounts cannot be created via public registration endpoints. Admin provisioning is executed securely via a dedicated CLI script.
+
+### Seeding the Platform Administrator
+To provision or update the administrator account, ensure `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set in `backend/.env`, then execute:
+```bash
+cd backend
+npm run seed:admin
+```
+
+### Authentication API Endpoints
+All endpoints are prefixed with `/api/auth`:
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/auth/register/student` | Public | Register student with university, department, graduation year, skills |
+| `POST` | `/api/auth/register/business` | Public | Register business with company name, industry, website, size |
+| `POST` | `/api/auth/register/university` | Public | Register university with institution code, type, contact person |
+| `POST` | `/api/auth/login` | Public | Authenticate user, verify bcrypt hash, set HttpOnly JWT cookie |
+| `GET` | `/api/auth/me` | Authenticated | Retrieve current session profile from JWT cookie or Bearer token |
+| `POST` | `/api/auth/logout` | Authenticated | Invalidate session by clearing HttpOnly authentication cookie |
+
+---
+
+## 7. Running the Application
 
 ### Start Backend Server
 From the `backend/` directory:
@@ -194,7 +254,7 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 ---
 
-## 7. Database Setup Instructions
+## 8. Database Setup Instructions
 
 1. **Using MongoDB Atlas (Recommended):**
    - Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
@@ -206,14 +266,24 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 2. **Using Local MongoDB:**
    - Install MongoDB Community Server on your system.
-   - Ensure the MongoDB service is active.
+   - Ensure the MongoDB service is active (`mongod`).
    - Set `MONGODB_URI=mongodb://127.0.0.1:27017/talentgrid` in `backend/.env`.
 
 > **Non-blocking Connection:** If MongoDB is unavailable or unreachable upon startup, the server logs a clear diagnostic message and continues running so that health checks and non-database routes remain accessible.
 
 ---
 
-## 8. Academic Context
+## 9. Comprehensive Documentation
+
+- [Academic Requirements Matrix (15 CA3 Criteria)](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/ACADEMIC_REQUIREMENTS.md)
+- [Chronological Development Log](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/DEVELOPMENT_LOG.md)
+- [REST API Documentation & Examples](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/API_DOCUMENTATION.md)
+- [Database Schema & Data Models](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/DATABASE_SCHEMA.md)
+- [System Architecture & Security Reference](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/ARCHITECTURE.md)
+
+---
+
+## 10. Academic Context
 - **Academic Course:** CAP646 (Project Report – CA3)
 - **Programme:** Master of Computer Applications (MCA)
 - **Department:** School of Computer Applications, Lovely Professional University

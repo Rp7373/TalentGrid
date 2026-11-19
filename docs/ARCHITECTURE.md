@@ -1,0 +1,99 @@
+# TalentGrid – System Architecture
+
+This document outlines the architectural principles, authentication workflows, and system design for **TalentGrid**.
+
+---
+
+## 1. High-Level Architecture Overview
+
+TalentGrid is architected as a **modular monolithic MERN stack application** with a clean decoupled React Single Page Application (SPA) on the frontend and an Express REST API on the backend.
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                       Client Browser                        │
+│  (React 18 + Vite 6 + Tailwind CSS + React Context API)     │
+└───────────────▲─────────────────────────────┬───────────────┘
+                │                             │
+    HTTP Responses (JSON)          HTTP Requests (Fetch)
+    HttpOnly Session Cookie        Credentials: include
+                │                             │
+┌───────────────┴─────────────────────────────▼───────────────┐
+│                    Express.js REST API                      │
+│                                                             │
+│   ┌─────────────────────────────────────────────────────┐   │
+│   │ Middleware Pipeline:                                │   │
+│   │ 1. CORS (credentials: true)                         │   │
+│   │ 2. JSON & URL-encoded body parsers                  │   │
+│   │ 3. Lightweight Cookie Parser                        │   │
+│   │ 4. Route Dispatchers (/api/health, /api/auth)       │   │
+│   │ 5. Error & 404 Handlers                             │   │
+│   └─────────────────────────────────────────────────────┘   │
+│                                                             │
+│   ┌─────────────────────────────────────────────────────┐   │
+│   │ Auth & Security Layer:                              │   │
+│   │ • bcrypt.js (10 salt rounds for passwords)          │   │
+│   │ • jsonwebtoken (JWT with 7-day expiration)          │   │
+│   │ • authenticate middleware (checks cookie/Bearer)    │   │
+│   │ • authorizeRoles middleware (enforces 403 blocks)   │   │
+│   └─────────────────────────────────────────────────────┘   │
+└─────────────────────────────┬───────────────────────────────┘
+                              │
+                    Mongoose ORM Connection
+                              │
+┌─────────────────────────────▼───────────────────────────────┐
+│                     MongoDB Database                        │
+│            (Users Collection with Role Schemas)             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 2. Authentication Flow
+
+### Registration Flow
+1. User submits role-specific registration form on frontend (`/register/student`, `/register/business`, or `/register/university`).
+2. Client-side validation checks field lengths, required values, email format, and password confirmation.
+3. Native Fetch request posts data to backend with `credentials: 'include'`.
+4. Backend `express-validator` validates and sanitizes input.
+5. Controller checks for duplicate accounts; returns `409 Conflict` if email exists.
+6. Mongoose `pre('save')` hook hashes password with `bcryptjs`.
+7. User record created in MongoDB.
+8. User is directed to `/login` with a clear confirmation toast.
+
+### Login Flow
+1. User enters email and password at `/login`.
+2. Backend queries user with `.select('+password')`.
+3. `user.matchPassword(enteredPassword)` executes `bcrypt.compare`.
+4. If invalid, server returns `401 Unauthorized` (`"Invalid email address or password"`).
+5. If valid, server generates signed JWT token embedding `{ id, email, role }`.
+6. Server issues `Set-Cookie: token=...; HttpOnly; SameSite=Lax`.
+7. Frontend `AuthContext` receives user details, updates state, and redirects user to their role-specific dashboard:
+   - `student` → `/student/dashboard`
+   - `business` → `/business/dashboard`
+   - `university` → `/university/dashboard`
+   - `admin` → `/admin/dashboard`
+
+### Session Persistence Flow
+1. When user reloads the application, `AuthProvider` calls `GET /api/auth/me`.
+2. Browser automatically transmits the HttpOnly `token` cookie with `credentials: 'include'`.
+3. `auth.middleware.js` verifies the JWT signature and populates `req.user`.
+4. If valid, user state is restored immediately.
+5. If expired or missing, `user` resets to `null` and protected routes redirect to `/login`.
+
+---
+
+## 3. Role-Based Access Control (RBAC)
+
+TalentGrid enforces role-based access control **on both frontend and backend**:
+
+1. **Frontend Enforcement (`ProtectedRoute.jsx`):**
+   - Intercepts route navigation.
+   - If not authenticated, redirects to `/login` preserving target route in `location.state.from`.
+   - If user attempts to navigate to a dashboard outside their role, automatically redirects them to their authorized role dashboard.
+2. **Backend Enforcement (`role.middleware.js`):**
+   - Evaluates `req.user.role` extracted from the cryptographically signed JWT.
+   - Rejects unauthorized access with `403 Forbidden` (`"Forbidden: Role 'student' is not authorized to access this resource"`).
+   - Prevents bypass through direct API probing or modified client state.
+3. **Admin Privilege Isolation:**
+   - The `admin` role cannot be registered through public endpoints (`POST /api/auth/register/admin` returns `404 Not Found`).
+   - Admins can only be provisioned through server-level execution (`npm run seed:admin`) using environment variables.

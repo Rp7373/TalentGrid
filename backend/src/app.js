@@ -6,6 +6,8 @@ const dotenv = require('dotenv');
 dotenv.config();
 
 const healthRoutes = require('./routes/health.routes');
+const authRoutes = require('./routes/auth.routes');
+const cookieParser = require('./middleware/cookieParser');
 const errorHandler = require('./middleware/errorHandler');
 const notFoundHandler = require('./middleware/notFoundHandler');
 
@@ -33,6 +35,9 @@ app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Cookie parser middleware (for secure HttpOnly JWT authentication)
+app.use(cookieParser);
+
 // Root info route
 app.get('/', (req, res) => {
   res.status(200).json({
@@ -45,6 +50,7 @@ app.get('/', (req, res) => {
 
 // Mount API routes
 app.use('/api', healthRoutes);
+app.use('/api/auth', authRoutes);
 
 // Catch 404 for unknown routes
 app.use(notFoundHandler);

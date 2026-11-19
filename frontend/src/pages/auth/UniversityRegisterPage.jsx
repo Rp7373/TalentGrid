@@ -7,10 +7,13 @@ import Input from '../../components/common/Input';
 import FormField from '../../components/common/FormField';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
+import ErrorMessage from '../../components/common/ErrorMessage';
+import useAuth from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
 
 export default function UniversityRegisterPage() {
   const navigate = useNavigate();
+  const { registerUniversity } = useAuth();
   const { showToast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -23,6 +26,7 @@ export default function UniversityRegisterPage() {
   });
 
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validate = () => {
@@ -42,13 +46,13 @@ export default function UniversityRegisterPage() {
     if (!formData.institutionalEmail.trim()) {
       newErrors.institutionalEmail = 'Official institutional email is required';
     } else if (!/\S+@\S+\.\S+/.test(formData.institutionalEmail)) {
-      newErrors.institutionalEmail = 'Please enter a valid official email';
+      newErrors.institutionalEmail = 'Please enter a valid institutional email';
     }
 
     if (!formData.password) {
       newErrors.password = 'Password is required';
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = 'Password must be at least 6 characters long';
     }
 
     if (!formData.confirmPassword) {
@@ -61,22 +65,38 @@ export default function UniversityRegisterPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
+
     if (!validate()) {
       showToast({ type: 'error', message: 'Please correct the validation errors.' });
       return;
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      await registerUniversity({
+        institutionName: formData.institutionName,
+        department: formData.department,
+        facultyName: formData.facultyName,
+        institutionalEmail: formData.institutionalEmail,
+        password: formData.password,
+      });
+
       showToast({
         type: 'success',
-        message: 'University verifier registered in UI preview! Persistence scheduled for Phase 2.',
+        message: 'University verifier account created successfully! Please sign in with your credentials.',
       });
-      navigate('/university/dashboard');
-    }, 600);
+
+      navigate('/login');
+    } catch (err) {
+      const message = err.message || 'Registration failed. Please try again.';
+      setSubmitError(message);
+      showToast({ type: 'error', message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -96,6 +116,15 @@ export default function UniversityRegisterPage() {
           </div>
 
           <Card padding="lg">
+            {submitError && (
+              <div className="mb-4">
+                <ErrorMessage
+                  title="Registration Error"
+                  message={submitError}
+                />
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <FormField
                 label="Institution Name"
@@ -107,9 +136,13 @@ export default function UniversityRegisterPage() {
                   id="institutionName"
                   name="institutionName"
                   value={formData.institutionName}
-                  onChange={(e) => setFormData({ ...formData, institutionName: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, institutionName: e.target.value });
+                    if (errors.institutionName) setErrors({ ...errors, institutionName: '' });
+                  }}
                   placeholder="e.g. Lovely Professional University"
                   error={errors.institutionName}
+                  disabled={isSubmitting}
                 />
               </FormField>
 
@@ -124,9 +157,13 @@ export default function UniversityRegisterPage() {
                     id="department"
                     name="department"
                     value={formData.department}
-                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, department: e.target.value });
+                      if (errors.department) setErrors({ ...errors, department: '' });
+                    }}
                     placeholder="e.g. School of Computer Applications"
                     error={errors.department}
+                    disabled={isSubmitting}
                   />
                 </FormField>
 
@@ -140,9 +177,13 @@ export default function UniversityRegisterPage() {
                     id="facultyName"
                     name="facultyName"
                     value={formData.facultyName}
-                    onChange={(e) => setFormData({ ...formData, facultyName: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, facultyName: e.target.value });
+                      if (errors.facultyName) setErrors({ ...errors, facultyName: '' });
+                    }}
                     placeholder="e.g. Dr. Bilal Ahmed"
                     error={errors.facultyName}
+                    disabled={isSubmitting}
                   />
                 </FormField>
               </div>
@@ -159,9 +200,13 @@ export default function UniversityRegisterPage() {
                   type="email"
                   name="institutionalEmail"
                   value={formData.institutionalEmail}
-                  onChange={(e) => setFormData({ ...formData, institutionalEmail: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, institutionalEmail: e.target.value });
+                    if (errors.institutionalEmail) setErrors({ ...errors, institutionalEmail: '' });
+                  }}
                   placeholder="faculty@lpu.co.in"
                   error={errors.institutionalEmail}
+                  disabled={isSubmitting}
                 />
               </FormField>
 
@@ -177,9 +222,13 @@ export default function UniversityRegisterPage() {
                     type="password"
                     name="password"
                     value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, password: e.target.value });
+                      if (errors.password) setErrors({ ...errors, password: '' });
+                    }}
                     placeholder="Min 6 characters"
                     error={errors.password}
+                    disabled={isSubmitting}
                   />
                 </FormField>
 
@@ -194,9 +243,13 @@ export default function UniversityRegisterPage() {
                     type="password"
                     name="confirmPassword"
                     value={formData.confirmPassword}
-                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, confirmPassword: e.target.value });
+                      if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: '' });
+                    }}
                     placeholder="Re-enter password"
                     error={errors.confirmPassword}
+                    disabled={isSubmitting}
                   />
                 </FormField>
               </div>
@@ -208,6 +261,7 @@ export default function UniversityRegisterPage() {
                   size="md"
                   onClick={() => navigate('/')}
                   className="w-1/3"
+                  disabled={isSubmitting}
                 >
                   Cancel
                 </Button>

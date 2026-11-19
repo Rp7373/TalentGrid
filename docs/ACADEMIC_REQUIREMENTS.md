@@ -10,7 +10,7 @@
 ## Approved Development Roadmap
 - **Phase 0:** Project Foundation *(Completed & Audited)*
 - **Phase 1:** Clean University UI/UX Foundation *(Completed)*
-- **Phase 2:** Authentication and Authorization *(Upcoming)*
+- **Phase 2:** Authentication and Authorization *(Completed & Audited)*
 - **Phase 3:** Profiles and University Verification *(Upcoming)*
 - **Phase 4:** Project Marketplace *(Upcoming)*
 - **Phase 5:** Application Management *(Upcoming)*
@@ -24,8 +24,8 @@
 
 | ID | Requirement Category | Description | Target Phase | Status | Evidence / Notes |
 |---|---|---|---|---|---|
-| **REQ-01** | Authentication & Security | Account registration, login, secure password hashing using bcrypt, and JWT-based authentication tokens with protected routes. | Phase 2 | `Pending` (Frontend UI Implemented in Phase 1) | UI forms in `LoginPage.jsx`, `StudentRegisterPage.jsx`, `BusinessRegisterPage.jsx`, `UniversityRegisterPage.jsx`. Backend JWT/bcrypt scheduled for Phase 2. |
-| **REQ-02** | Role-Based Access Control | Strict role-based authorization enforcing permissions across four distinct user roles: Student/Freelancer, Business/Client, University Verifier, and Platform Admin. | Phase 2 | `Pending` (Frontend UI Implemented in Phase 1) | 4 distinct dashboards & layouts in `StudentDashboard.jsx`, `BusinessDashboard.jsx`, `UniversityDashboard.jsx`, `AdminDashboard.jsx`. Backend `requireRole` middleware scheduled for Phase 2. |
+| **REQ-01** | Authentication & Security | Account registration, login, secure password hashing using bcrypt, and JWT-based authentication tokens with protected routes. | Phase 2 | **Implemented & Tested** | Backend `User.js` with bcrypt hashing (`pre('save')`), JWT token signing (`jwt.js`), HttpOnly cookies, Express auth routes (`/api/auth/*`), input validation, and frontend `AuthContext.jsx`, `LoginPage.jsx`, registration forms. Verified with 32 automated test assertions. |
+| **REQ-02** | Role-Based Access Control | Strict role-based authorization enforcing permissions across four distinct user roles: Student/Freelancer, Business/Client, University Verifier, and Platform Admin. | Phase 2 | **Implemented & Tested** | Backend `role.middleware.js` enforcing 403 Forbidden on unauthorized roles; frontend `ProtectedRoute.jsx` redirecting unauthenticated users to `/login` and unauthorized roles to their authorized dashboard. Public registration strictly bars the `admin` role. |
 | **REQ-03** | Student & Freelancer Profiles | Comprehensive student and freelancer profiles displaying bio, contact details, skill tags, portfolio links/files, and university verification status. | Phase 3 | `Pending` (Frontend UI Implemented in Phase 1) | Profile strength widget (85%), verified student badge, and skill tags presented in `StudentDashboard.jsx`. Full persistence scheduled for Phase 3. |
 | **REQ-04** | Organization Profiles & Memberships | Business and academic institution profiles with organizational verification, owner assignment, and multi-user membership management. | Phase 3 | `Pending` (Frontend UI Implemented in Phase 1) | Organization console in `BusinessDashboard.jsx`, registration in `BusinessRegisterPage.jsx`. MongoDB persistence scheduled for Phase 3. |
 | **REQ-05** | University Student Verification | Dedicated workflow allowing students to submit verification requests and authorized university verifiers to review, approve, reject, or revoke credentials. | Phase 3 | `Pending` (Frontend UI Implemented in Phase 1) | Verifier queue, document preview, and Approve/Reject interaction state in `UniversityDashboard.jsx`. Backend audit log scheduled for Phase 3. |

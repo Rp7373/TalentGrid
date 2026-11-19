@@ -1,20 +1,27 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Avatar from '../components/common/Avatar';
 import Dropdown from '../components/common/Dropdown';
 import Badge from '../components/common/Badge';
+import useAuth from '../hooks/useAuth';
 import useToast from '../hooks/useToast';
 
 export default function DashboardLayout({
   children,
-  role = 'student', // 'student' | 'business' | 'university' | 'admin'
-  userName = 'Ananya Patel',
-  userSubtitle = 'MCA Student • Lovely Professional University',
+  role = 'student', // fallback if user role not loaded
+  userName = 'TalentGrid User',
+  userSubtitle = 'University Marketplace Member',
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const { user, logout } = useAuth();
   const { showToast } = useToast();
+  const navigate = useNavigate();
+
+  const activeName = user?.name || userName;
+  const activeRole = user?.role || role;
+  const activeEmail = user?.email || userSubtitle;
 
   const handleNotificationClick = () => {
     showToast({
@@ -23,11 +30,21 @@ export default function DashboardLayout({
     });
   };
 
+  const handleLogout = async () => {
+    try {
+      await logout();
+      showToast({ type: 'info', message: 'You have been signed out.' });
+      navigate('/', { replace: true });
+    } catch {
+      navigate('/', { replace: true });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-row font-sans">
       {/* Sidebar Component */}
       <Sidebar
-        role={role}
+        role={activeRole}
         isOpen={sidebarOpen}
         isMobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
@@ -62,7 +79,7 @@ export default function DashboardLayout({
               </svg>
             </button>
 
-            {/* Simple Search Input */}
+            {/* Search Input */}
             <div className="hidden sm:flex items-center relative">
               <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -79,8 +96,8 @@ export default function DashboardLayout({
 
           {/* Right Header Controls */}
           <div className="flex items-center gap-3">
-            <Badge variant="primary" size="sm" className="hidden lg:inline-flex">
-              Academic Demo Mode
+            <Badge variant="primary" size="sm" className="hidden lg:inline-flex capitalize">
+              Role: {activeRole}
             </Badge>
 
             {/* Notification Bell */}
@@ -100,13 +117,13 @@ export default function DashboardLayout({
             <Dropdown
               trigger={
                 <div className="flex items-center gap-2 p-1 rounded-md hover:bg-slate-100 transition-colors cursor-pointer">
-                  <Avatar name={userName} size="sm" status="online" />
+                  <Avatar name={activeName} size="sm" status="online" />
                   <div className="hidden sm:flex flex-col text-left">
                     <span className="text-xs font-bold text-slate-800 truncate max-w-[130px]">
-                      {userName}
+                      {activeName}
                     </span>
                     <span className="text-[10px] text-slate-500 capitalize truncate max-w-[130px]">
-                      {role}
+                      {activeRole}
                     </span>
                   </div>
                   <svg className="w-3.5 h-3.5 text-slate-400 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -116,54 +133,30 @@ export default function DashboardLayout({
               }
             >
               <div className="px-3 py-2 border-b border-slate-200">
-                <p className="text-xs font-bold text-slate-800">{userName}</p>
-                <p className="text-[10px] text-slate-500 truncate">{userSubtitle}</p>
+                <p className="text-xs font-bold text-slate-800">{activeName}</p>
+                <p className="text-[10px] text-slate-500 truncate">{activeEmail}</p>
               </div>
 
               <div className="py-1">
-                <span className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
-                  Switch Role View:
-                </span>
-                <Link to="/student/dashboard">
-                  <Dropdown.Item icon="👨‍🎓">Student Dashboard</Dropdown.Item>
+                <Link to="/">
+                  <Dropdown.Item icon="🏠">Return to Landing Page</Dropdown.Item>
                 </Link>
-                <Link to="/business/dashboard">
-                  <Dropdown.Item icon="🏢">Business Dashboard</Dropdown.Item>
-                </Link>
-                <Link to="/university/dashboard">
-                  <Dropdown.Item icon="🏛️">University Dashboard</Dropdown.Item>
-                </Link>
-                <Link to="/admin/dashboard">
-                  <Dropdown.Item icon="🛡️">Admin Console</Dropdown.Item>
+                <Link to="/about">
+                  <Dropdown.Item icon="ℹ️">About Platform</Dropdown.Item>
                 </Link>
               </div>
 
               <Dropdown.Divider />
-              <Link to="/">
-                <Dropdown.Item icon="🏠">Return to Landing Page</Dropdown.Item>
-              </Link>
-              <Link to="/login">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full text-left"
+              >
                 <Dropdown.Item icon="🚪" danger>Sign Out</Dropdown.Item>
-              </Link>
+              </button>
             </Dropdown>
           </div>
         </header>
-
-        {/* Demo Helper Ribbon */}
-        <div className="bg-blue-50 border-b border-blue-100 px-4 sm:px-6 py-2 text-xs text-blue-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-blue-600 flex-shrink-0" />
-            <span>
-              <strong>University Project Demonstration:</strong> You are viewing the <strong>{role}</strong> role interface with clean mock workflows.
-            </span>
-          </div>
-          <Link
-            to="/about"
-            className="text-[11px] font-semibold text-blue-700 hover:underline flex-shrink-0 ml-3"
-          >
-            Project Roadmap →
-          </Link>
-        </div>
 
         {/* Page Content */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
