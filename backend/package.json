@@ -1,5 +1,5 @@
 {
-  "name": "talentgrid-server",
+  "name": "talentgrid-backend",
   "version": "1.0.0",
   "description": "TalentGrid Backend REST API",
   "main": "src/server.js",

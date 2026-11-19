@@ -36,21 +36,21 @@
 | **REQ-10** | Collaboration Workspace Engagement | Automatic creation of a collaboration engagement upon talent selection, formalizing project scope and establishing a shared workspace between client and talent. | Phase 6 | `Pending` (Frontend UI Implemented in Phase 1) | Ongoing contracts counter and collaboration links in `StudentDashboard.jsx` and `BusinessDashboard.jsx`. Backend collaboration module scheduled for Phase 6. |
 | **REQ-11** | Task Management & Work Assignment | Collaborative task management inside the workspace supporting task creation, priority assignment (Low/Medium/High), status tracking (To Do, In Progress, Done), and deadlines. | Phase 6 | `Pending` (Frontend UI Implemented in Phase 1) | Active task status displays in `LandingPage.jsx` and `StudentDashboard.jsx`. Workspace task board scheduled for Phase 6. |
 | **REQ-12** | Milestone & Deliverable Tracking | Structured delivery checkpoints defining milestone deliverables, target dates, completion status, and foundational architecture for milestone approval. | Phase 6 | `Pending` (Frontend UI Implemented in Phase 1) | Milestone approval display in `LandingPage.jsx` and payment readiness in `AboutPage.jsx`. Phase 6 backend milestones scheduled. |
-| **REQ-13** | Modular Architecture & Error Handling | Modular monolithic backend architecture separating routes, controllers, services, models, and middleware, backed by centralized error-handling and REST conventions. | Phase 0/1 | **Implemented & Tested (Baseline)** | Express modular structure in `server/src/`, `errorHandler.js`, `notFoundHandler.js`, `health.controller.js`. Verified via live test script (HTTP 200/404 responses). |
-| **REQ-14** | Database Design, Indexing & Integrity | Normalized MongoDB schemas through Mongoose with ObjectId cross-referencing, unique constraints, compound indexes, and tenant-level access isolation. | Phase 0/1 | **Implemented & Tested (Connection Module)** | Mongoose connection module in `server/src/config/db.js` with non-blocking error handling and status monitoring. Live Atlas credentials pending user configuration. |
-| **REQ-15** | Responsive Frontend SPA & UX | Single-page application built with React, Vite, and Tailwind CSS delivering responsive layouts, accessible UI states, loading indicators, and resilient API communication. | Phase 1 | **Implemented & Tested (Complete UI Foundation)** | 17-component design system in `client/src/components/ui/`, 10 routes in `client/src/routes/index.jsx`, responsive landing page, 4 distinct dashboards. Built with 0 build errors and 0 ESLint warnings. |
+| **REQ-13** | Modular Architecture & Error Handling | Modular monolithic backend architecture separating routes, controllers, services, models, and middleware, backed by centralized error-handling and REST conventions. | Phase 0/1 | **Implemented & Tested (Baseline)** | Express modular structure in `backend/src/`, `errorHandler.js`, `notFoundHandler.js`, `health.controller.js`. Verified via live test script (HTTP 200/404 responses). |
+| **REQ-14** | Database Design, Indexing & Integrity | Normalized MongoDB schemas through Mongoose with ObjectId cross-referencing, unique constraints, compound indexes, and tenant-level access isolation. | Phase 0/1 | **Implemented & Tested (Connection Module)** | Mongoose connection module in `backend/src/config/db.js` with non-blocking error handling and status monitoring. Live Atlas credentials pending user configuration. |
+| **REQ-15** | Responsive Frontend SPA & UX | Single-page application built with React, Vite, and Tailwind CSS delivering responsive layouts, accessible UI states, loading indicators, and resilient API communication. | Phase 1 | **Implemented & Tested (Complete UI Foundation)** | 17-component design system in `frontend/src/components/common/`, 10 routes in `frontend/src/routes/index.jsx`, responsive landing page, 4 distinct dashboards. Built with 0 build errors and 0 ESLint warnings. |
 
 ---
 
 ## Phase 1 Frontend Technical Evidence
 
 ### 1. Multiple Components & Hierarchy
-- **UI Components:** 17 atomic and molecule components in `client/src/components/ui/` (`Button`, `Input`, `Textarea`, `Select`, `Badge`, `Card`, `Modal`, `Avatar`, `Dropdown`, `LoadingSpinner`, `Skeleton`, `EmptyState`, `ErrorMessage`, `Toast`, `PageHeader`, `Breadcrumb`, `FormField`).
+- **UI Components:** 17 atomic and molecule components in `frontend/src/components/common/` (`Button`, `Input`, `Textarea`, `Select`, `Badge`, `Card`, `Modal`, `Avatar`, `Dropdown`, `LoadingSpinner`, `Skeleton`, `EmptyState`, `ErrorMessage`, `Toast`, `PageHeader`, `Breadcrumb`, `FormField`).
 - **Layout Components:** `Navbar.jsx`, `Footer.jsx`, `DashboardSidebar.jsx`, `DashboardLayout.jsx`.
 - **Pages:** `LandingPage.jsx`, `AboutPage.jsx`, `LoginPage.jsx`, `StudentRegisterPage.jsx`, `BusinessRegisterPage.jsx`, `UniversityRegisterPage.jsx`, `StudentDashboard.jsx`, `BusinessDashboard.jsx`, `UniversityDashboard.jsx`, `AdminDashboard.jsx`.
 
 ### 2. Responsive Design & Tailwind CSS
-- Configured custom design tokens in `client/tailwind.config.js` (`primary: #172554`, `secondary: #334155`, `accent: #4F46E5`, `surface: #FFFFFF`, `surface-subtle: #F8FAFC`, `line: #E2E8F0`).
+- Configured custom design tokens in `frontend/tailwind.config.js` (`primary: #172554`, `secondary: #334155`, `accent: #4F46E5`, `surface: #FFFFFF`, `surface-subtle: #F8FAFC`, `line: #E2E8F0`).
 - Responsive breakpoints (`sm:`, `md:`, `lg:`, `xl:`) utilized across navigation drawers, grid systems, and dashboard cards.
 - Sticky navigation bar with mobile hamburger drawer and collapsible desktop sidebar.
 
@@ -63,10 +63,10 @@
 - `useState`: Form fields, modal triggers, drawer toggles, dropdown popovers, and validation error maps.
 - `useEffect`: Scroll listeners for sticky navbar, ESC key event listeners for accessible modals.
 - `useCallback`: Toast dispatch and removal in `ToastContext.jsx`.
-- Custom Hook: `useToast` in `client/src/hooks/useToast.js` for lightweight notification triggers without global state bloat.
+- Custom Hook: `useToast` in `frontend/src/hooks/useToast.js` for lightweight notification triggers without global state bloat.
 
 ### 5. React Router Configuration
-- Client-side SPA routing powered by `react-router-dom` v6 in `client/src/routes/index.jsx`.
+- Client-side SPA routing powered by `react-router-dom` v6 in `frontend/src/routes/index.jsx`.
 - 10 distinct routes mapped (`/`, `/about`, `/login`, `/register/student`, `/register/business`, `/register/university`, `/student/dashboard`, `/business/dashboard`, `/university/dashboard`, `/admin/dashboard`) with catch-all redirection.
 
 ### 6. Form Validation & Native Fetch API

@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import Badge from '../ui/Badge';
+import Badge from '../common/Badge';
 
 export default function DashboardSidebar({
   role = 'student', // 'student' | 'business' | 'university' | 'admin'

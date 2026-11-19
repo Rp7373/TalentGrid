@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
-import Button from '../../components/ui/Button';
-import Input from '../../components/ui/Input';
-import FormField from '../../components/ui/FormField';
-import Card from '../../components/ui/Card';
-import Badge from '../../components/ui/Badge';
+import Button from '../../components/common/Button';
+import Input from '../../components/common/Input';
+import FormField from '../../components/common/FormField';
+import Card from '../../components/common/Card';
+import Badge from '../../components/common/Badge';
 import useToast from '../../hooks/useToast';
 
 export default function StudentRegisterPage() {

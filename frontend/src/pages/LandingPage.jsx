@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
-import Button from '../components/ui/Button';
-import Badge from '../components/ui/Badge';
-import Card from '../components/ui/Card';
-import Modal from '../components/ui/Modal';
+import Button from '../components/common/Button';
+import Badge from '../components/common/Badge';
+import Card from '../components/common/Card';
+import Modal from '../components/common/Modal';
 import { checkHealth } from '../services/api';
 
 export default function LandingPage() {

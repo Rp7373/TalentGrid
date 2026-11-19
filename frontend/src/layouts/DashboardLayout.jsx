@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import DashboardSidebar from '../components/layout/DashboardSidebar';
-import Avatar from '../components/ui/Avatar';
-import Dropdown from '../components/ui/Dropdown';
-import Badge from '../components/ui/Badge';
+import Avatar from '../components/common/Avatar';
+import Dropdown from '../components/common/Dropdown';
+import Badge from '../components/common/Badge';
 import useToast from '../hooks/useToast';
 
 export default function DashboardLayout({

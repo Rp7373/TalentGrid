@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import DashboardLayout from '../../layouts/DashboardLayout';
-import Card from '../../components/ui/Card';
-import Badge from '../../components/ui/Badge';
-import Button from '../../components/ui/Button';
-import Modal from '../../components/ui/Modal';
+import Card from '../../components/common/Card';
+import Badge from '../../components/common/Badge';
+import Button from '../../components/common/Button';
+import Modal from '../../components/common/Modal';
 import useToast from '../../hooks/useToast';
 
 export default function StudentDashboard() {

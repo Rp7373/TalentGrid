@@ -28,7 +28,7 @@
 - **Date:** 2026-11-19
 - **Status:** Completed & Audited (PASS)
 - **Key Deliverables:**
-  1. Workspace initialization with modular directory structure (`client/`, `server/`, `docs/`, `README.md`, `.gitignore`).
+  1. Workspace initialization with modular directory structure (`frontend/`, `backend/`, `docs/`, `README.md`, `.gitignore`).
   2. Git repository initialization with exclusion of sensitive `.env` files and `node_modules/`.
   3. React + Vite + Tailwind CSS + ESLint frontend configuration.
   4. Node.js + Express backend modular monolithic baseline (`config/`, `controllers/`, `models/`, `routes/`, `middleware/`, `services/`, `validators/`, `utils/`, `constants/`).
@@ -45,7 +45,7 @@
 - **Objectives & Deliverables:**
   1. **Design System & Tokens:**
      - Standardized design token palette: Primary Deep Navy (`#172554`), Secondary Slate (`#334155`), Accent Indigo/Blue (`#4F46E5`), Background Off-white (`#F8FAFC`), Surface White (`#FFFFFF`), Border Light Slate (`#E2E8F0`).
-     - Established 17 reusable UI components in `client/src/components/ui/`: `Button`, `Input`, `Textarea`, `Select`, `Badge`, `Card`, `Modal`, `Avatar`, `Dropdown`, `LoadingSpinner`, `Skeleton`, `EmptyState`, `ErrorMessage`, `Toast`, `PageHeader`, `Breadcrumb`, `FormField`.
+     - Established 17 reusable UI components in `frontend/src/components/common/`: `Button`, `Input`, `Textarea`, `Select`, `Badge`, `Card`, `Modal`, `Avatar`, `Dropdown`, `LoadingSpinner`, `Skeleton`, `EmptyState`, `ErrorMessage`, `Toast`, `PageHeader`, `Breadcrumb`, `FormField`.
   2. **Comprehensive Landing Page (`/`):**
      - Section A: Sticky Navbar with logo, links, mobile navigation drawer, and API health status modal trigger.
      - Section B: Hero with main tagline *"Where Talent Meets Opportunity."*, dual CTAs (*Explore Opportunities*, *Hire Talent*), and interactive collaboration mockup cards.

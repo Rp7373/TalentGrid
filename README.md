@@ -18,7 +18,7 @@ Key pillars of the platform:
 
 ## 2. Technology Stack
 
-### Frontend (`client/`)
+### Frontend (`frontend/`)
 - **Library/Framework:** React 18 (SPA)
 - **Build Tool:** Vite
 - **Styling:** Tailwind CSS (utility-first responsive design)
@@ -26,7 +26,7 @@ Key pillars of the platform:
 - **Icons:** Lucide React
 - **Code Quality:** ESLint
 
-### Backend (`server/`)
+### Backend (`backend/`)
 - **Runtime:** Node.js (LTS v20+)
 - **Framework:** Express.js
 - **Database ODM:** Mongoose (MongoDB Atlas / Local MongoDB)
@@ -41,31 +41,37 @@ Key pillars of the platform:
 
 ```
 TalentGrid/
-├── client/                     # Frontend React SPA (Vite)
+│
+├── frontend/                   # Frontend React SPA (Vite)
 │   ├── public/                 # Static assets
 │   ├── src/
-│   │   ├── assets/             # Images, icons, static resources
-│   │   ├── components/         # Shared, reusable UI components
+│   │   ├── assets/             # Images, static resources
+│   │   ├── components/         # Organized component hierarchy
+│   │   │   ├── common/         # 17 reusable UI primitives (Button, Card, Modal, etc.)
+│   │   │   ├── layout/         # Navbar, Footer, DashboardSidebar
+│   │   │   ├── projects/       # Project marketplace components
+│   │   │   ├── applications/   # Application & proposal components
+│   │   │   └── dashboard/      # Role-specific dashboard widgets
 │   │   ├── constants/          # Application constants & enums
-│   │   ├── context/            # React context providers
-│   │   ├── hooks/              # Custom reusable React hooks
-│   │   ├── layouts/            # Page layouts & wrappers
+│   │   ├── context/            # React context providers (ToastContext)
+│   │   ├── hooks/              # Custom reusable React hooks (useToast)
+│   │   ├── layouts/            # Page layouts & wrappers (DashboardLayout)
 │   │   ├── pages/              # View pages & route targets
-│   │   ├── routes/             # Client-side router configuration
-│   │   ├── services/           # API interaction & HTTP service layer
+│   │   ├── routes/             # Client-side router configuration (AppRoutes)
+│   │   ├── services/           # Native Fetch API interaction layer
 │   │   ├── utils/              # Helper & formatting utilities
-│   │   ├── App.jsx             # Main application component & connectivity test
+│   │   ├── App.jsx             # Main application component
 │   │   ├── index.css           # Global stylesheet & Tailwind directives
 │   │   └── main.jsx            # React root mount entry point
 │   ├── .env.example            # Frontend environment template
-│   ├── eslint.config.js        # ESLint flat configuration
+│   ├── eslint.config.js        # ESLint configuration
 │   ├── index.html              # HTML entry page
 │   ├── package.json            # Frontend dependencies and scripts
 │   ├── postcss.config.js       # PostCSS configuration
 │   ├── tailwind.config.js      # Tailwind CSS theme configuration
 │   └── vite.config.js          # Vite configuration
 │
-├── server/                     # Backend REST API (Node.js & Express)
+├── backend/                    # Backend REST API (Node.js & Express)
 │   ├── src/
 │   │   ├── config/             # Database connection & configurations
 │   │   │   └── db.js           # Mongoose MongoDB connection module
@@ -113,14 +119,14 @@ TalentGrid/
 
 2. **Install backend dependencies:**
    ```bash
-   cd server
+   cd backend
    npm install
    cd ..
    ```
 
 3. **Install frontend dependencies:**
    ```bash
-   cd client
+   cd frontend
    npm install
    cd ..
    ```
@@ -129,13 +135,13 @@ TalentGrid/
 
 ## 5. Environment Configuration
 
-### Backend Configuration (`server/.env`)
-Copy `server/.env.example` to `server/.env`:
+### Backend Configuration (`backend/.env`)
+Copy `backend/.env.example` to `backend/.env`:
 ```bash
-cp server/.env.example server/.env
+cp backend/.env.example backend/.env
 ```
 
-Edit `server/.env` with your values:
+Edit `backend/.env` with your values:
 ```env
 PORT=5000
 NODE_ENV=development
@@ -146,13 +152,13 @@ CLIENT_URL=http://localhost:5173
 
 > **Security Note:** Never commit `.env` files to source control. They are strictly ignored by `.gitignore`.
 
-### Frontend Configuration (`client/.env`)
-Copy `client/.env.example` to `client/.env`:
+### Frontend Configuration (`frontend/.env`)
+Copy `frontend/.env.example` to `frontend/.env`:
 ```bash
-cp client/.env.example client/.env
+cp frontend/.env.example frontend/.env
 ```
 
-Edit `client/.env`:
+Edit `frontend/.env`:
 ```env
 VITE_API_BASE_URL=http://localhost:5000/api
 ```
@@ -162,9 +168,9 @@ VITE_API_BASE_URL=http://localhost:5000/api
 ## 6. Running the Application
 
 ### Start Backend Server
-From the `server/` directory:
+From the `backend/` directory:
 ```bash
-cd server
+cd backend
 
 # For development (auto-reloads on file changes via nodemon):
 npm run dev
@@ -176,15 +182,15 @@ The server will start on `http://localhost:5000`.
 Verify health by navigating to: `http://localhost:5000/api/health`.
 
 ### Start Frontend Client
-In a new terminal window, from the `client/` directory:
+In a new terminal window, from the `frontend/` directory:
 ```bash
-cd client
+cd frontend
 
 # Start Vite development server:
 npm run dev
 ```
 Open your browser at `http://localhost:5173`.  
-The landing view displays **TalentGrid – Where Talent Meets Opportunity** and runs a real-time health connectivity check against the backend.
+The landing view displays **TalentGrid – Where Talent Meets Opportunity** and provides an integrated health connectivity test against the backend.
 
 ---
 
@@ -196,12 +202,12 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
    - Go to **Network Access** and add your IP address (or `0.0.0.0/0` for development access).
    - Click **Connect** → **Drivers** (Node.js) and copy the connection string.
    - Replace `<username>` and `<password>` with your credentials and set the database name to `talentgrid`.
-   - Paste the resulting URI into `server/.env` as `MONGODB_URI`.
+   - Paste the resulting URI into `backend/.env` as `MONGODB_URI`.
 
 2. **Using Local MongoDB:**
    - Install MongoDB Community Server on your system.
    - Ensure the MongoDB service is active.
-   - Set `MONGODB_URI=mongodb://127.0.0.1:27017/talentgrid` in `server/.env`.
+   - Set `MONGODB_URI=mongodb://127.0.0.1:27017/talentgrid` in `backend/.env`.
 
 > **Non-blocking Connection:** If MongoDB is unavailable or unreachable upon startup, the server logs a clear diagnostic message and continues running so that health checks and non-database routes remain accessible.
 

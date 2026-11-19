@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import Button from '../ui/Button';
+import Button from '../common/Button';
 
 export default function Navbar({ onOpenHealthModal }) {
   const [isScrolled, setIsScrolled] = useState(false);
