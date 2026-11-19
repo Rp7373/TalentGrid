@@ -383,6 +383,89 @@ async function runAdminTestSuite() {
       'Suspending admin when active count <= 1 is rejected by last active admin safeguard'
     );
 
+    // 8. Concurrent suspension race condition testing
+    console.log('   Testing simultaneous concurrent administrator suspensions...');
+    const adminRace1 = await User.create({
+      name: 'Concurrent Admin 1',
+      email: `${testPrefix}_race1@talentgrid.edu`,
+      password: 'Password123!',
+      role: 'admin',
+      status: 'active',
+    });
+    const adminRace2 = await User.create({
+      name: 'Concurrent Admin 2',
+      email: `${testPrefix}_race2@talentgrid.edu`,
+      password: 'Password123!',
+      role: 'admin',
+      status: 'active',
+    });
+    const race1Token = generateToken(adminRace1);
+    const race2Token = generateToken(adminRace2);
+
+    // Isolate active admins so ONLY adminRace1 and adminRace2 are active
+    const allPreRaceActiveAdmins = await User.find({
+      role: 'admin',
+      status: 'active',
+      _id: { $nin: [adminRace1._id, adminRace2._id] },
+    });
+    const preRaceAdminIds = allPreRaceActiveAdmins.map((a) => a._id);
+    if (preRaceAdminIds.length > 0) {
+      await User.updateMany({ _id: { $in: preRaceAdminIds } }, { status: 'suspended' });
+    }
+
+    const preRaceCount = await User.countDocuments({ role: 'admin', status: 'active' });
+    assert(preRaceCount === 2, 'Exactly 2 active administrators exist before race test');
+
+    // Fire two simultaneous suspension requests
+    const [raceRes1, raceRes2] = await Promise.all([
+      request(
+        'PATCH',
+        `/api/admin/users/${adminRace2._id}/suspend`,
+        { reason: 'Simultaneous mutual suspension 1' },
+        race1Token
+      ),
+      request(
+        'PATCH',
+        `/api/admin/users/${adminRace1._id}/suspend`,
+        { reason: 'Simultaneous mutual suspension 2' },
+        race2Token
+      ),
+    ]);
+
+    const race1Success = raceRes1.status === 200;
+    const race2Success = raceRes2.status === 200;
+
+    assert(
+      (race1Success && !race2Success) || (!race1Success && race2Success),
+      'Concurrent mutual suspension results in exactly one success (200) and one failure (400)'
+    );
+
+    const failedRaceRes = race1Success ? raceRes2 : raceRes1;
+    assert(
+      failedRaceRes.status === 400,
+      'Concurrent second suspension is rejected with HTTP 400'
+    );
+    assert(
+      failedRaceRes.body.message.includes('last active administrator'),
+      'Failure reason explicitly states cannot suspend the last active administrator'
+    );
+
+    const survivingAdminsCount = await User.countDocuments({
+      role: 'admin',
+      status: 'active',
+      _id: { $in: [adminRace1._id, adminRace2._id] },
+    });
+    assert(
+      survivingAdminsCount === 1,
+      'Exactly one active administrator remains; platform is never left with zero admins'
+    );
+
+    // Clean up race test admins and restore previously active admins
+    await User.deleteMany({ _id: { $in: [adminRace1._id, adminRace2._id] } });
+    if (preRaceAdminIds.length > 0) {
+      await User.updateMany({ _id: { $in: preRaceAdminIds } }, { status: 'active' });
+    }
+
     // Restore original admins and cleanup admin3
     await User.findByIdAndUpdate(admin1._id, { status: 'active', suspensionReason: '' });
     await User.findByIdAndUpdate(admin2._id, { status: 'active', suspensionReason: '' });
@@ -488,6 +571,58 @@ async function runAdminTestSuite() {
     assert(resRemove.status === 200, 'Admin successfully removes project listing (HTTP 200)');
     assert(resRemove.body.project.moderationStatus === 'Removed', 'Project moderationStatus set to Removed');
 
+    // 5a. Business cannot edit a Removed project listing
+    const resEditRemoved = await request(
+      'PUT',
+      `/api/projects/${projectOne._id}`,
+      { title: 'Attempted Title Edit on Removed Project' },
+      businessToken
+    );
+    assert(resEditRemoved.status === 403, 'Business cannot edit a project listing removed by moderation (HTTP 403)');
+
+    // 5b. Business cannot publish a Removed or Rejected project listing
+    const resPublishRemoved = await request(
+      'PATCH',
+      `/api/projects/${projectOne._id}/publish`,
+      {},
+      businessToken
+    );
+    assert(resPublishRemoved.status === 400, 'Business cannot publish a Removed project listing (HTTP 400)');
+
+    // 5c. Validation rules enforced during project restoration (expired deadline safeguard)
+    await Project.findByIdAndUpdate(projectOne._id, {
+      applicationDeadline: new Date(Date.now() - 24 * 60 * 60 * 1000),
+    });
+    const resRestoreExpired = await request(
+      'PATCH',
+      `/api/admin/projects/${projectOne._id}/restore`,
+      { reason: 'Attempting to restore expired project' },
+      admin1Token
+    );
+    assert(resRestoreExpired.status === 400, 'Restoring an open project with expired deadline is rejected (HTTP 400)');
+    assert(
+      resRestoreExpired.body.message.includes('expired deadline'),
+      'Error message specifies expired deadline must be updated first'
+    );
+
+    // 5d. Validation rules enforced during project restoration (empty skills safeguard)
+    await Project.findByIdAndUpdate(projectOne._id, {
+      applicationDeadline: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+      skills: [],
+    });
+    const resRestoreNoSkills = await request(
+      'PATCH',
+      `/api/admin/projects/${projectOne._id}/restore`,
+      { reason: 'Attempting to restore project without skills' },
+      admin1Token
+    );
+    assert(resRestoreNoSkills.status === 400, 'Restoring an open project without required skills is rejected (HTTP 400)');
+
+    // Restore project data with valid skills and deadline
+    await Project.findByIdAndUpdate(projectOne._id, {
+      skills: ['React', 'Tailwind CSS', 'Node.js'],
+    });
+
     // 6. Restore project listing
     const resRestore = await request(
       'PATCH',
@@ -505,16 +640,51 @@ async function runAdminTestSuite() {
     );
     assert(hasProjectAfterRestore, 'Restored project reappears in public marketplace search');
 
-    // 8. Approve endpoint
+    // 8. Pending Review project discovery exclusion
+    const projectPending = await Project.create({
+      title: 'Pending Review Project Listing',
+      summary: 'Project waiting for platform administrative moderation.',
+      description: 'This project is freshly submitted and pending review.',
+      category: 'Web Development',
+      skills: ['Python', 'Django'],
+      owner: businessUser._id,
+      companyName: 'Apex Tech Enterprises',
+      budgetType: 'Fixed',
+      minBudget: 15000,
+      maxBudget: 20000,
+      currency: 'INR',
+      duration: '1-3 Months',
+      applicationDeadline: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+      status: 'Open',
+      moderationStatus: 'Pending Review',
+    });
+
+    const resMarketPendingCheck = await request('GET', '/api/projects');
+    assert(
+      !resMarketPendingCheck.body.projects.some((p) => p._id.toString() === projectPending._id.toString()),
+      'Pending Review project is strictly excluded from public marketplace search'
+    );
+
+    const resStudentViewPending = await request(
+      'GET',
+      `/api/projects/${projectPending._id}`,
+      null,
+      studentToken
+    );
+    assert(resStudentViewPending.status === 403, 'Pending Review project details are forbidden to public/students (HTTP 403)');
+
+    // 9. Approve endpoint
     const resApprove = await request(
       'PATCH',
-      `/api/admin/projects/${projectOne._id}/approve`,
+      `/api/admin/projects/${projectPending._id}/approve`,
       {},
       admin1Token
     );
     assert(resApprove.status === 200, 'Admin approve endpoint returns HTTP 200');
+    const projectPendingApproved = await Project.findById(projectPending._id);
+    assert(projectPendingApproved.moderationStatus === 'Approved', 'Pending project approved by admin');
 
-    // 9. Verify business cannot tamper with moderationStatus via PUT /api/projects/:id
+    // 10. Verify business cannot tamper with moderationStatus via PUT /api/projects/:id
     const resTamper = await request(
       'PUT',
       `/api/projects/${projectOne._id}`,
@@ -673,6 +843,55 @@ async function runAdminTestSuite() {
       'All returned logs match filter action'
     );
 
+    // 5. Schema & API Immutability Protections
+    console.log('   Testing audit log schema & API immutability enforcement...');
+    const sampleLogId = resAuditLogs.body.logs[0]._id;
+
+    // 5a. Schema hook blocks updateOne
+    let updateOneBlocked = false;
+    try {
+      await AuditLog.updateOne({ _id: sampleLogId }, { description: 'Tampered Description' });
+    } catch (err) {
+      updateOneBlocked = err.message.includes('immutable');
+    }
+    assert(updateOneBlocked, 'AuditLog.updateOne is strictly blocked by schema immutability hook');
+
+    // 5b. Schema hook blocks deleteOne
+    let deleteOneBlocked = false;
+    try {
+      await AuditLog.deleteOne({ _id: sampleLogId });
+    } catch (err) {
+      deleteOneBlocked = err.message.includes('immutable');
+    }
+    assert(deleteOneBlocked, 'AuditLog.deleteOne is strictly blocked by schema immutability hook');
+
+    // 5c. Schema hook blocks unprivileged deleteMany
+    let deleteManyBlocked = false;
+    try {
+      await AuditLog.deleteMany({ action: 'USER_SUSPENDED' });
+    } catch (err) {
+      deleteManyBlocked = err.message.includes('immutable');
+    }
+    assert(deleteManyBlocked, 'AuditLog.deleteMany without cleanup option is strictly blocked by schema hook');
+
+    // 5d. No application API route exists to update an audit log (HTTP 404)
+    const resApiPut = await request(
+      'PUT',
+      `/api/admin/audit-logs/${sampleLogId}`,
+      { description: 'Attempted API Tamper' },
+      admin1Token
+    );
+    assert(resApiPut.status === 404, 'No application API endpoint exists to update audit logs (HTTP 404)');
+
+    // 5e. No application API route exists to delete an audit log (HTTP 404)
+    const resApiDelete = await request(
+      'DELETE',
+      `/api/admin/audit-logs/${sampleLogId}`,
+      null,
+      admin1Token
+    );
+    assert(resApiDelete.status === 404, 'No application API endpoint exists to delete audit logs (HTTP 404)');
+
     // -------------------------------------------------------------------------
     // TEST 8: Role Tampering Resistance
     // -------------------------------------------------------------------------
@@ -700,16 +919,20 @@ async function runAdminTestSuite() {
     // CLEANUP & TEARDOWN
     // -------------------------------------------------------------------------
     console.log('\n--- Teardown: Cleaning Test Fixtures ---');
-    await Project.deleteMany({ _id: projectOne._id });
-    await AuditLog.deleteMany({
-      $or: [
-        { targetId: studentUser._id },
-        { targetId: projectOne._id },
-        { targetId: universityUser._id },
-        { targetId: admin2._id },
-        { actor: admin1._id },
-      ],
-    });
+    await Project.deleteMany({ _id: { $in: [projectOne._id, projectPending._id] } });
+    await AuditLog.deleteMany(
+      {
+        $or: [
+          { targetId: studentUser._id },
+          { targetId: projectOne._id },
+          { targetId: projectPending._id },
+          { targetId: universityUser._id },
+          { targetId: admin2._id },
+          { actor: admin1._id },
+        ],
+      },
+      { allowAuditCleanup: true }
+    );
     await User.deleteMany({ email: { $regex: testPrefix } });
     console.log('Test fixtures cleaned up successfully.\n');
 

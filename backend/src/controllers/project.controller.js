@@ -202,10 +202,10 @@ const getMarketplaceProjects = async (req, res, next) => {
 
     const now = new Date();
 
-    // Base filter: Open status with active deadline and approved moderation
+    // Base filter: Open status with active deadline and approved moderation (Pending Review, Rejected, and Removed are excluded)
     const filter = {
       status: 'Open',
-      moderationStatus: { $nin: ['Rejected', 'Removed'] },
+      moderationStatus: { $nin: ['Pending Review', 'Rejected', 'Removed'] },
       applicationDeadline: { $gte: now },
     };
 
@@ -307,7 +307,7 @@ const getRecommendedProjects = async (req, res, next) => {
 
     let filter = {
       status: 'Open',
-      moderationStatus: { $nin: ['Rejected', 'Removed'] },
+      moderationStatus: { $nin: ['Pending Review', 'Rejected', 'Removed'] },
       applicationDeadline: { $gte: now },
     };
 
@@ -327,7 +327,7 @@ const getRecommendedProjects = async (req, res, next) => {
       const fallback = await Project.find({
         _id: { $nin: existingIds },
         status: 'Open',
-        moderationStatus: { $nin: ['Rejected', 'Removed'] },
+        moderationStatus: { $nin: ['Pending Review', 'Rejected', 'Removed'] },
         applicationDeadline: { $gte: now },
       })
         .populate('owner', 'name businessProfile.companyName')
@@ -360,7 +360,7 @@ const getCategories = async (req, res, next) => {
       {
         $match: {
           status: 'Open',
-          moderationStatus: { $nin: ['Rejected', 'Removed'] },
+          moderationStatus: { $nin: ['Pending Review', 'Rejected', 'Removed'] },
           applicationDeadline: { $gte: new Date() },
         },
       },
@@ -394,7 +394,7 @@ const getSkills = async (req, res, next) => {
   try {
     const skills = await Project.distinct('skills', {
       status: 'Open',
-      moderationStatus: { $nin: ['Rejected', 'Removed'] },
+      moderationStatus: { $nin: ['Pending Review', 'Rejected', 'Removed'] },
       applicationDeadline: { $gte: new Date() },
     });
 
@@ -436,9 +436,11 @@ const getProjectById = async (req, res, next) => {
       });
     }
 
-    // Access control: If project is not 'Open' or has been rejected/removed by moderation, only owner and admin can view it
+    // Access control: If project is not 'Open' or has not been approved by moderation, only owner and admin can view it
     const isRestrictedByModeration =
-      project.moderationStatus === 'Rejected' || project.moderationStatus === 'Removed';
+      project.moderationStatus === 'Pending Review' ||
+      project.moderationStatus === 'Rejected' ||
+      project.moderationStatus === 'Removed';
 
     if (project.status !== 'Open' || isRestrictedByModeration) {
       const isOwner =
@@ -494,6 +496,14 @@ const updateProject = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: `Cannot edit a ${project.status.toLowerCase()} project listing. Please create a new listing.`,
+      });
+    }
+
+    // Disallow modifying policy-removed projects
+    if (project.moderationStatus === 'Removed') {
+      return res.status(403).json({
+        success: false,
+        message: 'This project listing has been removed by platform moderation and cannot be edited.',
       });
     }
 
@@ -594,6 +604,14 @@ const publishProject = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'Project is already published and active in the marketplace.',
+      });
+    }
+
+    // Disallow publishing removed or rejected projects
+    if (project.moderationStatus === 'Removed' || project.moderationStatus === 'Rejected') {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot publish a project that is currently ${project.moderationStatus.toLowerCase()} by platform moderation. Please contact administration.`,
       });
     }
 

@@ -334,74 +334,97 @@ const getUserById = async (req, res, next) => {
 };
 
 /**
- * Suspend a user account with mandatory reason.
+ * Suspend a user account with mandatory reason and concurrency protection.
  * Route: PATCH /api/admin/users/:id/suspend
  * Access: Private (Admin only)
  */
 const suspendUser = async (req, res, next) => {
+  const { id } = req.params;
+  const { reason } = req.body;
+
+  if (!isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid user ID format' });
+  }
+
+  if (!reason || !reason.trim()) {
+    return res.status(400).json({
+      success: false,
+      message: 'A mandatory reason is required to suspend a user account.',
+    });
+  }
+
+  // Self-suspension guard
+  if (req.user._id.toString() === id) {
+    return res.status(400).json({
+      success: false,
+      message: 'Administrators cannot suspend their own account.',
+    });
+  }
+
+  const session = await mongoose.startSession();
   try {
-    const { id } = req.params;
-    const { reason } = req.body;
+    let targetUser;
+    let previousStatus;
 
-    if (!isValidObjectId(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid user ID format' });
-    }
+    await session.withTransaction(async () => {
+      // Concurrency protection: If target is an administrator, serialize admin suspensions
+      // by acquiring a write lock on a governance mutex document within the transaction.
+      // This guarantees that concurrent admin suspensions are executed serially,
+      // preventing two simultaneous requests from leaving the platform with 0 active admins.
+      await mongoose.connection.collection('system_governance_locks').findOneAndUpdate(
+        { _id: 'admin_suspension_mutex' },
+        { $inc: { seq: 1 }, $set: { updatedAt: new Date() } },
+        { upsert: true, session }
+      );
 
-    if (!reason || !reason.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: 'A mandatory reason is required to suspend a user account.',
-      });
-    }
-
-    // Self-suspension guard
-    if (req.user._id.toString() === id) {
-      return res.status(400).json({
-        success: false,
-        message: 'Administrators cannot suspend their own account.',
-      });
-    }
-
-    const targetUser = await User.findById(id);
-    if (!targetUser) {
-      return res.status(404).json({ success: false, message: 'Target user not found' });
-    }
-
-    // Last active admin protection guard
-    if (targetUser.role === 'admin') {
-      const activeAdminsCount = await User.countDocuments({
-        role: 'admin',
-        status: 'active',
-      });
-      if (activeAdminsCount <= 1) {
-        return res.status(400).json({
-          success: false,
-          message: 'Cannot suspend the last active administrator on the platform.',
-        });
+      targetUser = await User.findById(id).session(session);
+      if (!targetUser) {
+        const err = new Error('Target user not found');
+        err.statusCode = 404;
+        throw err;
       }
-    }
 
-    const previousStatus = targetUser.status;
+      // Last active admin protection guard (evaluated atomically inside transaction)
+      if (targetUser.role === 'admin') {
+        const activeAdminsCount = await User.countDocuments({
+          role: 'admin',
+          status: 'active',
+        }).session(session);
 
-    targetUser.status = 'suspended';
-    targetUser.suspensionReason = reason.trim();
-    targetUser.suspendedAt = new Date();
-    targetUser.suspendedBy = req.user._id;
+        if (activeAdminsCount <= 1) {
+          const err = new Error('Cannot suspend the last active administrator on the platform.');
+          err.statusCode = 400;
+          throw err;
+        }
+      }
 
-    await targetUser.save();
+      previousStatus = targetUser.status;
 
-    // Create immutable audit log entry
-    await AuditLog.create({
-      actor: req.user._id,
-      action: 'USER_SUSPENDED',
-      targetType: 'User',
-      targetId: targetUser._id,
-      description: `Suspended user account "${targetUser.name}" (${targetUser.email})`,
-      reason: reason.trim(),
-      previousValue: { status: previousStatus },
-      newValue: { status: 'suspended', suspensionReason: reason.trim() },
-      ipAddress: req.ip || '',
-      userAgent: req.get('user-agent') || '',
+      targetUser.status = 'suspended';
+      targetUser.suspensionReason = reason.trim();
+      targetUser.suspendedAt = new Date();
+      targetUser.suspendedBy = req.user._id;
+
+      await targetUser.save({ session });
+
+      // Create immutable audit log entry within the same atomic transaction
+      await AuditLog.create(
+        [
+          {
+            actor: req.user._id,
+            action: 'USER_SUSPENDED',
+            targetType: 'User',
+            targetId: targetUser._id,
+            description: `Suspended user account "${targetUser.name}" (${targetUser.email})`,
+            reason: reason.trim(),
+            previousValue: { status: previousStatus },
+            newValue: { status: 'suspended', suspensionReason: reason.trim() },
+            ipAddress: req.ip || '',
+            userAgent: req.get('user-agent') || '',
+          },
+        ],
+        { session }
+      );
     });
 
     res.status(200).json({
@@ -410,7 +433,15 @@ const suspendUser = async (req, res, next) => {
       user: targetUser.toJSON(),
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
     next(error);
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -420,40 +451,53 @@ const suspendUser = async (req, res, next) => {
  * Access: Private (Admin only)
  */
 const reactivateUser = async (req, res, next) => {
+  const { id } = req.params;
+  const { reason = 'Account reactivated by administrator' } = req.body;
+
+  if (!isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid user ID format' });
+  }
+
+  const session = await mongoose.startSession();
   try {
-    const { id } = req.params;
-    const { reason = 'Account reactivated by administrator' } = req.body;
+    let targetUser;
+    let previousStatus;
 
-    if (!isValidObjectId(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid user ID format' });
-    }
+    await session.withTransaction(async () => {
+      targetUser = await User.findById(id).session(session);
+      if (!targetUser) {
+        const err = new Error('Target user not found');
+        err.statusCode = 404;
+        throw err;
+      }
 
-    const targetUser = await User.findById(id);
-    if (!targetUser) {
-      return res.status(404).json({ success: false, message: 'Target user not found' });
-    }
+      previousStatus = targetUser.status;
 
-    const previousStatus = targetUser.status;
+      targetUser.status = 'active';
+      targetUser.suspensionReason = '';
+      targetUser.reactivatedAt = new Date();
+      targetUser.reactivatedBy = req.user._id;
 
-    targetUser.status = 'active';
-    targetUser.suspensionReason = '';
-    targetUser.reactivatedAt = new Date();
-    targetUser.reactivatedBy = req.user._id;
+      await targetUser.save({ session });
 
-    await targetUser.save();
-
-    // Create immutable audit log entry
-    await AuditLog.create({
-      actor: req.user._id,
-      action: 'USER_REACTIVATED',
-      targetType: 'User',
-      targetId: targetUser._id,
-      description: `Reactivated user account "${targetUser.name}" (${targetUser.email})`,
-      reason: reason ? reason.trim() : 'Account reactivated by administrator',
-      previousValue: { status: previousStatus },
-      newValue: { status: 'active' },
-      ipAddress: req.ip || '',
-      userAgent: req.get('user-agent') || '',
+      // Create immutable audit log entry within the transaction
+      await AuditLog.create(
+        [
+          {
+            actor: req.user._id,
+            action: 'USER_REACTIVATED',
+            targetType: 'User',
+            targetId: targetUser._id,
+            description: `Reactivated user account "${targetUser.name}" (${targetUser.email})`,
+            reason: reason ? reason.trim() : 'Account reactivated by administrator',
+            previousValue: { status: previousStatus },
+            newValue: { status: 'active' },
+            ipAddress: req.ip || '',
+            userAgent: req.get('user-agent') || '',
+          },
+        ],
+        { session }
+      );
     });
 
     res.status(200).json({
@@ -462,7 +506,15 @@ const reactivateUser = async (req, res, next) => {
       user: targetUser.toJSON(),
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
     next(error);
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -614,11 +666,29 @@ const approveProject = async (req, res, next) => {
 
     const previousStatus = project.moderationStatus;
 
+    // Ensure approval does not bypass normal project validation rules
+    if (project.status === 'Open') {
+      if (!project.applicationDeadline || new Date(project.applicationDeadline) <= new Date()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Cannot approve an open project listing with an expired deadline. The employer must update the deadline first.',
+        });
+      }
+      if (!project.skills || !Array.isArray(project.skills) || project.skills.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Cannot approve an open project listing without required skills.',
+        });
+      }
+    }
+
     project.moderationStatus = 'Approved';
     project.moderationReason = '';
     project.moderatedAt = new Date();
     project.moderatedBy = req.user._id;
 
+    // Trigger full Mongoose schema validation before saving
+    await project.validate();
     await project.save();
 
     await AuditLog.create({
@@ -781,11 +851,29 @@ const restoreProject = async (req, res, next) => {
 
     const previousStatus = project.moderationStatus;
 
+    // Ensure restoration does not bypass normal project validation rules
+    if (project.status === 'Open') {
+      if (!project.applicationDeadline || new Date(project.applicationDeadline) <= new Date()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Cannot restore an open project listing with an expired deadline. The employer must update the deadline first.',
+        });
+      }
+      if (!project.skills || !Array.isArray(project.skills) || project.skills.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Cannot restore an open project listing without required skills.',
+        });
+      }
+    }
+
     project.moderationStatus = 'Approved';
     project.moderationReason = '';
     project.moderatedAt = new Date();
     project.moderatedBy = req.user._id;
 
+    // Trigger full Mongoose schema validation before saving
+    await project.validate();
     await project.save();
 
     await AuditLog.create({

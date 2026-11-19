@@ -443,11 +443,12 @@ Phase 7 implements superuser platform governance, real-time metrics, listing qua
 - **Account Suspension Security Safeguards:**
   - Administrators cannot suspend their own account (`HTTP 400`).
   - Last active administrator protection prevents system lockout (`HTTP 400`).
+  - Concurrency serialization via MongoDB multi-document transactions and an atomic governance mutex write lock (`admin_suspension_mutex`), guaranteeing that two simultaneous suspension requests cannot leave the platform without an active administrator.
   - Suspended users are immediately denied access across all protected endpoints (`HTTP 403`) and login attempts (`HTTP 403`).
   - User records and historical data (projects, proposals, workspaces) remain preserved upon suspension.
-- **Project Listing Moderation Engine:** Independent moderation state machine (`Pending Review`, `Approved`, `Rejected`, `Removed`) separated from publication status. Admin actions: Approve, Reject (mandatory reason), Remove (mandatory reason), and Restore. Non-compliant listings are strictly excluded from public marketplace discovery (`GET /api/projects`).
+- **Project Listing Moderation Engine:** Independent moderation state machine (`Pending Review`, `Approved`, `Rejected`, `Removed`) separated from publication status. Admin actions: Approve, Reject (mandatory reason), Remove (mandatory reason), and Restore. Unapproved listings (`Pending Review`, `Rejected`, `Removed`) are strictly excluded from public marketplace discovery (`GET /api/projects`). Project restoration enforces normal project validation rules (deadline must be in the future, required skills present).
 - **University Verifier Authorization Console:** Dedicated institutional console (`/admin/universities`) to authorize or revoke student credential verification privileges for university accounts. Unauthorized universities are barred with `HTTP 403` from student verification queues.
-- **Immutable System Audit Journal:** Append-only security audit log model (`AuditLog`) capturing actor, action, target entity, justification, state diffs, IP address, user agent, and timestamps. Strictly restricted to administrators (`HTTP 403` for non-admins).
+- **Immutable System Audit Journal:** Append-only security audit log model (`AuditLog`) capturing actor, action, target entity, justification, state diffs, IP address, user agent, and timestamps. Immutability is enforced at both the Mongoose schema layer (pre-hooks rejecting update and deletion mutations) and the application routing layer (complete omission of update/delete endpoints). Strictly restricted to administrators (`HTTP 403` for non-admins). Application and schema-level immutability is enforced; database-level WORM (Write Once Read Many) storage is not claimed.
 
 ### Administration REST Endpoints
 | Method | Endpoint | Access | Description |
