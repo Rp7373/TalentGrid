@@ -28,7 +28,7 @@ The development of TalentGrid follows this sequential roadmap:
 - **Phase 5 – Application Management** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 6 – Collaboration and Notifications** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 7 – Administration** *(Completed & Verified on MongoDB Atlas)*
-- **Phase 8 – Final Testing and Academic Audit / Deployment** *(Upcoming)*
+- **Phase 8 – Final Testing and Academic Audit / Deployment** *(Completed & Verified on MongoDB Atlas)*
 
 ---
 
@@ -491,7 +491,64 @@ Phase 7 implements superuser platform governance, real-time metrics, listing qua
 
 ---
 
-## 13. Comprehensive Documentation
+## 14. Testing & Quality Assurance
+
+TalentGrid includes 6 automated backend integration suites and frontend static analysis verification:
+
+| Test Suite | Command | Assertions | Description |
+|---|---|:---:|---|
+| **Phase 2: Authentication & RBAC** | `npm --prefix backend run test:auth` | 32 / 32 | Registration, login, JWT/cookie issuance, invalid credentials, token tampering, and RBAC boundaries |
+| **Phase 3: Security & Verification** | `npm --prefix backend run test:security` | 16 / 16 | University verification state defaults, authorization barriers, and isolated institutional queues |
+| **Phase 4: Marketplace Discovery** | `npm --prefix backend run test:marketplace` | 17 / 17 | Project publication, search, multi-filter queries, pagination, and ownership protections |
+| **Phase 5: Application Management** | `npm --prefix backend run test:application` | 20 / 20 | Proposal submissions, opening limits, review pipeline, candidate withdrawal, and duplicate prevention |
+| **Phase 6: Collaboration & Workspaces** | `npm --prefix backend run test:collaboration` | 49 / 49 | Idempotent engagement creation, kanban task board, versioned deliverables, and notification polling |
+| **Phase 7: Administration & Governance** | `npm --prefix backend run test:admin` | 108 / 108 | Live aggregation metrics, account suspension, transactional concurrency serialization, moderation, and schema audit log immutability |
+| **Frontend Code Quality (ESLint)** | `npm --prefix frontend run lint` | 0 errors | ESLint verification across all React components, contexts, and hooks |
+| **Frontend Production Build** | `npm --prefix frontend run build` | 118 modules | Vite production bundling with tree-shaking and minification |
+
+**Grand Total: 242 / 242 automated backend test assertions passing** against the live MongoDB Atlas cluster.
+
+---
+
+## 15. Production Deployment Guide
+
+TalentGrid is structured for flexible production deployment as either decoupled services (frontend on Vercel/Netlify, backend on Render/Railway) or a unified full-stack service.
+
+### Option A: Decoupled Deployment (Recommended)
+
+#### 1. Backend Deployment (Render / Railway / DigitalOcean App Platform)
+1. Link your Git repository to your cloud hosting platform.
+2. Set root directory to `backend/`.
+3. Set Build Command: `npm install`
+4. Set Start Command: `npm start` (or `node src/server.js`)
+5. Configure Environment Variables:
+   - `PORT`: `5000` (or assigned by host)
+   - `NODE_ENV`: `production`
+   - `MONGODB_URI`: Your MongoDB Atlas connection string (`mongodb+srv://...`)
+   - `JWT_SECRET`: A strong, random 256-bit cryptographic secret string
+   - `JWT_EXPIRES_IN`: `7d`
+   - `CLIENT_URL`: `https://your-frontend-domain.vercel.app` (Exact production frontend domain)
+   - `COOKIE_SAMESITE`: `none` (if frontend and backend reside on different domains) or `lax`
+6. Verify deployment by probing `https://your-backend-api.onrender.com/api/health`.
+
+#### 2. Frontend Deployment (Vercel / Netlify / Cloudflare Pages)
+1. Link your Git repository and set root directory to `frontend/`.
+2. Set Build Command: `npm run build`
+3. Set Output Directory: `dist`
+4. Configure Environment Variable:
+   - `VITE_API_BASE_URL`: `https://your-backend-api.onrender.com/api`
+5. Client-Side SPA Routing Fallback:
+   - For Vercel: [frontend/vercel.json](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/vercel.json) rewrites all routes to `/index.html`.
+   - For Netlify: [frontend/public/_redirects](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/public/_redirects) routes `/* /index.html 200`.
+
+### Option B: Unified Deployment (Single Container / VPS)
+1. Build frontend: `cd frontend && npm install && npm run build`.
+2. The built assets in `frontend/dist` are automatically served statically by Express in [backend/src/app.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/app.js) when `NODE_ENV=production`.
+3. Non-API routes automatically fall back to `frontend/dist/index.html`.
+
+---
+
+## 16. Comprehensive Documentation
 
 - [Academic Requirements Matrix (15 CA3 Criteria)](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/ACADEMIC_REQUIREMENTS.md)
 - [Chronological Development Log](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/DEVELOPMENT_LOG.md)
@@ -501,7 +558,7 @@ Phase 7 implements superuser platform governance, real-time metrics, listing qua
 
 ---
 
-## 14. Academic Context
+## 17. Academic Context
 - **Academic Course:** CAP646 (Project Report – CA3)
 - **Programme:** Master of Computer Applications (MCA)
 - **Department:** School of Computer Applications, Lovely Professional University

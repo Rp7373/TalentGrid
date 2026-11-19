@@ -579,7 +579,7 @@ export default function LandingPage() {
           {healthStatus === 'checking' && (
             <div className="p-3 rounded-md bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-2 text-xs">
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-              <span>Contacting backend server at http://localhost:5000/api/health...</span>
+              <span>Contacting backend server at {import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'}/health...</span>
             </div>
           )}
 
