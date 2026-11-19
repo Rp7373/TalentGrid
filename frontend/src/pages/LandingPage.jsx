@@ -91,7 +91,7 @@ export default function LandingPage() {
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-                TalentGrid connects ambitious students, verified universities, and businesses through structured, project-based opportunities. Gain hands-on industry experience while organizations hire proven capabilities.
+                Connect with businesses, discover real-world projects, and turn your skills into meaningful opportunities. TalentGrid brings students, professionals and organizations together.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -103,7 +103,7 @@ export default function LandingPage() {
 
                 <Link to="/register/business">
                   <Button variant="outline" size="lg">
-                    Post a Project
+                    Hire Talent
                   </Button>
                 </Link>
 
@@ -183,15 +183,16 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 3. Project Introduction & Key Metrics */}
-      <section className="py-12 bg-slate-100 border-b border-slate-200">
+      {/* 3. About TalentGrid */}
+      <section id="about" className="py-14 bg-slate-100 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-10">
-            <h2 className="text-2xl font-bold text-slate-900">
-              A Structured Ecosystem for University Talent
+            <Badge variant="primary" size="sm">About Platform</Badge>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">
+              About TalentGrid
             </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              TalentGrid bridges the gap between academic coursework and practical industry expectations. Four distinct portals work together with clear separation of responsibilities.
+            <p className="mt-2 text-sm sm:text-base text-slate-600 leading-relaxed">
+              TalentGrid is a dedicated university–industry project marketplace designed to connect students and professionals with organizations seeking capable talent for real-world project engagements.
             </p>
           </div>
 

@@ -22,10 +22,10 @@ export default function Select({
         required={required}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`w-full appearance-none rounded-lg border bg-surface text-secondary text-sm transition-colors duration-150
-          focus:outline-none focus:ring-2 focus:ring-offset-1 px-3.5 py-2.5 pr-10
+        className={`w-full appearance-none rounded-md border bg-white text-slate-800 text-sm transition-colors
+          focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 px-3.5 py-2 pr-10
           disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed
-          ${error ? 'border-red-500 focus:border-red-500 focus:ring-red-200' : 'border-line focus:border-accent focus:ring-accent/20'}
+          ${error ? 'border-red-500 focus:border-red-500 focus:ring-red-200' : 'border-slate-300'}
           ${className}
         `}
         {...props}

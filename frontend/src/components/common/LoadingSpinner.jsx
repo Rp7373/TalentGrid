@@ -1,6 +1,6 @@
 export default function LoadingSpinner({
   size = 'md',
-  color = 'text-accent',
+  color = 'text-blue-600',
   label = 'Loading...',
   className = '',
 }) {

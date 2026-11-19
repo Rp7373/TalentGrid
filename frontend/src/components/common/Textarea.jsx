@@ -23,10 +23,10 @@ export default function Textarea({
       required={required}
       aria-invalid={!!error}
       aria-describedby={error ? `${id}-error` : undefined}
-      className={`w-full rounded-lg border bg-surface text-secondary text-sm transition-colors duration-150
-        placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-offset-1 p-3
+      className={`w-full rounded-md border bg-white text-slate-800 text-sm transition-colors
+        placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 p-2.5
         disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed
-        ${error ? 'border-red-500 focus:border-red-500 focus:ring-red-200' : 'border-line focus:border-accent focus:ring-accent/20'}
+        ${error ? 'border-red-500 focus:border-red-500 focus:ring-red-200' : 'border-slate-300'}
         ${className}
       `}
       {...props}

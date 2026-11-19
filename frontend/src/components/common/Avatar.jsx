@@ -40,11 +40,11 @@ export default function Avatar({
         <img
           src={src}
           alt={name}
-          className={`${sizes[size] || sizes.md} rounded-full object-cover border border-line`}
+          className={`${sizes[size] || sizes.md} rounded-full object-cover border border-slate-200`}
         />
       ) : (
         <div
-          className={`${sizes[size] || sizes.md} rounded-full bg-accent-subtle text-accent font-semibold flex items-center justify-center border border-accent/20`}
+          className={`${sizes[size] || sizes.md} rounded-full bg-blue-100 text-blue-700 font-semibold flex items-center justify-center border border-blue-200`}
         >
           {getInitials(name)}
         </div>
@@ -52,7 +52,7 @@ export default function Avatar({
 
       {status && (
         <span
-          className={`absolute bottom-0 right-0 rounded-full border-2 border-surface ${statusSizes[size]} ${statusColors[status] || 'bg-slate-400'}`}
+          className={`absolute bottom-0 right-0 rounded-full border-2 border-white ${statusSizes[size]} ${statusColors[status] || 'bg-slate-400'}`}
         />
       )}
     </div>
