@@ -12,7 +12,8 @@
     "test:marketplace": "node tests/marketplace_integration.cjs",
     "test:application": "node tests/application_integration.cjs",
     "test:collaboration": "node tests/collaboration_integration.cjs",
-    "test": "node tests/collaboration_integration.cjs"
+    "test:admin": "node tests/admin_integration.cjs",
+    "test": "node tests/admin_integration.cjs"
   },
   "keywords": [
     "talentgrid",

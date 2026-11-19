@@ -176,6 +176,25 @@ const projectSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    // Platform Moderation (Phase 7)
+    moderationStatus: {
+      type: String,
+      enum: ['Pending Review', 'Approved', 'Rejected', 'Removed'],
+      default: 'Approved',
+      index: true,
+    },
+    moderationReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    moderatedAt: {
+      type: Date,
+    },
+    moderatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
   },
   {
     timestamps: true,
@@ -183,6 +202,7 @@ const projectSchema = new mongoose.Schema(
 );
 
 // Compound indexes for optimal performance
+projectSchema.index({ moderationStatus: 1, status: 1 });
 projectSchema.index({ status: 1, applicationDeadline: 1, createdAt: -1 });
 projectSchema.index({ owner: 1, status: 1, createdAt: -1 });
 projectSchema.index({ category: 1, status: 1 });

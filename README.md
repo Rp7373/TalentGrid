@@ -27,7 +27,7 @@ The development of TalentGrid follows this sequential roadmap:
 - **Phase 4 – Project Marketplace** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 5 – Application Management** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 6 – Collaboration and Notifications** *(Completed & Verified on MongoDB Atlas)*
-- **Phase 7 – Administration** *(Upcoming)*
+- **Phase 7 – Administration** *(Completed & Verified on MongoDB Atlas)*
 - **Phase 8 – Final Testing and Academic Audit / Deployment** *(Upcoming)*
 
 ---
@@ -433,7 +433,45 @@ Phase 6 implements post-proposal engagement workspaces and an integrated in-app 
 
 ---
 
-## 12. Database Setup Instructions
+## 12. Phase 7: Administration and Platform Management
+
+Phase 7 implements superuser platform governance, real-time metrics, listing quality moderation, institutional verifier controls, and an immutable security audit journal.
+
+### Core Capabilities
+- **Real-Time Database Aggregation Dashboard:** `/admin/dashboard` provides live statistics aggregated directly from MongoDB Atlas collections: total users, role breakdown (students, businesses, universities, admins), active vs. suspended accounts, verified students, authorized universities, project listing counts by lifecycle status, proposals, active engagements, and verification requests.
+- **Tenant & User Account Governance:** Filterable and searchable account registry (`/admin/users`) with detailed profile and metrics inspector. Supports account suspension with mandatory justification and account reactivation.
+- **Account Suspension Security Safeguards:**
+  - Administrators cannot suspend their own account (`HTTP 400`).
+  - Last active administrator protection prevents system lockout (`HTTP 400`).
+  - Suspended users are immediately denied access across all protected endpoints (`HTTP 403`) and login attempts (`HTTP 403`).
+  - User records and historical data (projects, proposals, workspaces) remain preserved upon suspension.
+- **Project Listing Moderation Engine:** Independent moderation state machine (`Pending Review`, `Approved`, `Rejected`, `Removed`) separated from publication status. Admin actions: Approve, Reject (mandatory reason), Remove (mandatory reason), and Restore. Non-compliant listings are strictly excluded from public marketplace discovery (`GET /api/projects`).
+- **University Verifier Authorization Console:** Dedicated institutional console (`/admin/universities`) to authorize or revoke student credential verification privileges for university accounts. Unauthorized universities are barred with `HTTP 403` from student verification queues.
+- **Immutable System Audit Journal:** Append-only security audit log model (`AuditLog`) capturing actor, action, target entity, justification, state diffs, IP address, user agent, and timestamps. Strictly restricted to administrators (`HTTP 403` for non-admins).
+
+### Administration REST Endpoints
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/admin/dashboard/stats` | Admin | Real-time aggregated platform metrics |
+| `GET` | `/api/admin/dashboard/recent-activity` | Admin | Live feeds of recent users, projects, and audit logs |
+| `GET` | `/api/admin/users` | Admin | Paginated user accounts with search and role/status filters |
+| `GET` | `/api/admin/users/:id` | Admin | User detail view with role-specific stats and audit logs |
+| `PATCH` | `/api/admin/users/:id/suspend` | Admin | Suspend user account with mandatory reason |
+| `PATCH` | `/api/admin/users/:id/reactivate` | Admin | Reactivate suspended user account |
+| `GET` | `/api/admin/projects` | Admin | Paginated project listings with moderation filters |
+| `GET` | `/api/admin/projects/:id` | Admin | Project detail view with applicants and moderation history |
+| `PATCH` | `/api/admin/projects/:id/approve` | Admin | Approve project listing for marketplace discovery |
+| `PATCH` | `/api/admin/projects/:id/reject` | Admin | Reject project listing with mandatory reason |
+| `PATCH` | `/api/admin/projects/:id/remove` | Admin | Remove policy-violating project listing with mandatory reason |
+| `PATCH` | `/api/admin/projects/:id/restore` | Admin | Restore rejected/removed listing to Approved status |
+| `GET` | `/api/admin/universities` | Admin | Paginated university accounts with authorization filter |
+| `PATCH` | `/api/admin/universities/:id/authorize` | Admin | Authorize university student verification privileges |
+| `PATCH` | `/api/admin/universities/:id/revoke-authorization` | Admin | Revoke university verification privileges |
+| `GET` | `/api/admin/audit-logs` | Admin | Paginated platform audit logs with action filters |
+
+---
+
+## 13. Database Setup Instructions
 
 1. **Using MongoDB Atlas (Recommended):**
    - Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).

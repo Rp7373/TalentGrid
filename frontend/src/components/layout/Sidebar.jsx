@@ -42,15 +42,12 @@ export default function Sidebar({
     ],
     admin: [
       { label: 'Overview', to: '/admin/dashboard', icon: '📊' },
-      { label: 'Engagements', to: '/engagements', icon: '🤝' },
+      { label: 'User Accounts', to: '/admin/users', icon: '👥' },
+      { label: 'Project Moderation', to: '/admin/projects', icon: '💼' },
+      { label: 'University Verifiers', to: '/admin/universities', icon: '🏛️' },
+      { label: 'Audit Trail', to: '/admin/audit-logs', icon: '📜' },
+      { label: 'Active Engagements', to: '/engagements', icon: '🤝' },
       { label: 'Notifications', to: '/notifications', icon: '🔔' },
-      { label: 'Users', to: '/admin/dashboard#users', icon: '👥' },
-      { label: 'Businesses', to: '/admin/dashboard#businesses', icon: '🏢' },
-      { label: 'Universities', to: '/admin/dashboard#universities', icon: '🏛️' },
-      { label: 'Projects', to: '/admin/dashboard#projects', icon: '💼' },
-      { label: 'Verification', to: '/admin/dashboard#verification', icon: '🛡️' },
-      { label: 'Reports', to: '/admin/dashboard#reports', icon: '📈' },
-      { label: 'Settings', to: '/admin/dashboard#settings', icon: '⚙️' },
     ],
   };
 

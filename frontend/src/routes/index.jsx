@@ -9,6 +9,10 @@ import StudentDashboard from '../pages/dashboards/StudentDashboard';
 import BusinessDashboard from '../pages/dashboards/BusinessDashboard';
 import UniversityDashboard from '../pages/dashboards/UniversityDashboard';
 import AdminDashboard from '../pages/dashboards/AdminDashboard';
+import AdminUsersPage from '../pages/admin/AdminUsersPage';
+import AdminProjectsPage from '../pages/admin/AdminProjectsPage';
+import AdminUniversitiesPage from '../pages/admin/AdminUniversitiesPage';
+import AdminAuditLogsPage from '../pages/admin/AdminAuditLogsPage';
 import StudentProfilePage from '../pages/profiles/StudentProfilePage';
 import EditStudentProfilePage from '../pages/profiles/EditStudentProfilePage';
 import BusinessProfilePage from '../pages/profiles/BusinessProfilePage';
@@ -206,6 +210,38 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['admin']}>
             <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminUsersPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/projects"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminProjectsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/universities"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminUniversitiesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/audit-logs"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminAuditLogsPage />
           </ProtectedRoute>
         }
       />

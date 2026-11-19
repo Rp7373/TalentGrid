@@ -202,9 +202,10 @@ const getMarketplaceProjects = async (req, res, next) => {
 
     const now = new Date();
 
-    // Base filter: Open status with active deadline
+    // Base filter: Open status with active deadline and approved moderation
     const filter = {
       status: 'Open',
+      moderationStatus: { $nin: ['Rejected', 'Removed'] },
       applicationDeadline: { $gte: now },
     };
 
@@ -306,6 +307,7 @@ const getRecommendedProjects = async (req, res, next) => {
 
     let filter = {
       status: 'Open',
+      moderationStatus: { $nin: ['Rejected', 'Removed'] },
       applicationDeadline: { $gte: now },
     };
 
@@ -325,6 +327,7 @@ const getRecommendedProjects = async (req, res, next) => {
       const fallback = await Project.find({
         _id: { $nin: existingIds },
         status: 'Open',
+        moderationStatus: { $nin: ['Rejected', 'Removed'] },
         applicationDeadline: { $gte: now },
       })
         .populate('owner', 'name businessProfile.companyName')
@@ -357,6 +360,7 @@ const getCategories = async (req, res, next) => {
       {
         $match: {
           status: 'Open',
+          moderationStatus: { $nin: ['Rejected', 'Removed'] },
           applicationDeadline: { $gte: new Date() },
         },
       },
@@ -390,6 +394,7 @@ const getSkills = async (req, res, next) => {
   try {
     const skills = await Project.distinct('skills', {
       status: 'Open',
+      moderationStatus: { $nin: ['Rejected', 'Removed'] },
       applicationDeadline: { $gte: new Date() },
     });
 
@@ -431,8 +436,11 @@ const getProjectById = async (req, res, next) => {
       });
     }
 
-    // Access control: If project is not 'Open', only owner and admin can view it
-    if (project.status !== 'Open') {
+    // Access control: If project is not 'Open' or has been rejected/removed by moderation, only owner and admin can view it
+    const isRestrictedByModeration =
+      project.moderationStatus === 'Rejected' || project.moderationStatus === 'Removed';
+
+    if (project.status !== 'Open' || isRestrictedByModeration) {
       const isOwner =
         req.user && project.owner && req.user._id.toString() === project.owner._id.toString();
       const isAdmin = req.user && req.user.role === 'admin';

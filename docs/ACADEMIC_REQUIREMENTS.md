@@ -16,7 +16,7 @@
 - **Phase 4 – Project Marketplace** *(Completed & Audited)*
 - **Phase 5 – Application Management** *(Completed & Audited)*
 - **Phase 6 – Collaboration and Notifications** *(Completed & Audited)*
-- **Phase 7 – Administration** *(Upcoming)*
+- **Phase 7 – Administration** *(Completed & Audited)*
 - **Phase 8 – Final Testing and Academic Audit / Deployment** *(Upcoming)*
 
 ---
@@ -33,14 +33,16 @@ The following matrix documents compliance with the 15 mandatory React & Full-Sta
   - **Layout Shell Components:** Located in [frontend/src/components/layout/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/src/components/layout/) (`Navbar.jsx`, `Sidebar.jsx`, `Footer.jsx`, `DashboardSidebar.jsx`, `DashboardLayout.jsx`).
   - **Domain Collaboration Components:** Located in [frontend/src/components/collaboration/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/src/components/collaboration/) (`WorkspaceHeader.jsx`, `MilestoneCard.jsx`, `MilestoneModal.jsx`, `TaskBoard.jsx`, `TaskModal.jsx`, `DeliverableCard.jsx`, `DeliverableModal.jsx`, `ReviewDeliverableModal.jsx`).
   - **Domain Project & Application Components:** (`ProjectCard.jsx`, `ApplicationCard.jsx`).
-  - **Full-Page Components:** 23 dedicated pages in [frontend/src/pages/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/src/pages/) covering landing, authentication, profiles, verification, marketplace, proposals, workspaces, and notification center.
+  - **Domain Administration & Moderation Components:** Located in [frontend/src/components/admin/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/src/components/admin/) (`SuspendUserModal.jsx`, `ProjectModerationModal.jsx`, `UserDetailsModal.jsx`).
+  - **Full-Page Components:** 27 dedicated pages in [frontend/src/pages/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/src/pages/) covering landing, authentication, profiles, verification, marketplace, proposals, workspaces, notification center, and administration console (`AdminDashboard.jsx`, `AdminUsersPage.jsx`, `AdminProjectsPage.jsx`, `AdminUniversitiesPage.jsx`, `AdminAuditLogsPage.jsx`).
 - **Relevant File Paths:**
   - [frontend/src/components/common/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/src/components/common/)
   - [frontend/src/components/layout/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/src/components/layout/)
   - [frontend/src/components/collaboration/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/src/components/collaboration/)
+  - [frontend/src/components/admin/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/src/components/admin/)
   - [frontend/src/layouts/DashboardLayout.jsx](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/src/layouts/DashboardLayout.jsx)
 - **Testing Evidence:**
-  - Production build audit (`npm --prefix frontend run build`): Successfully bundled **110 modules** transformed with 0 syntax or tree-shaking errors in 7.62s.
+  - Production build audit (`npm --prefix frontend run build`): Successfully bundled **118 modules** transformed with 0 syntax or tree-shaking errors in 6.54s.
   - ESLint verification (`npm --prefix frontend run lint`): 0 errors, 0 warnings across all component definitions.
 
 ---
@@ -322,10 +324,10 @@ The following matrix documents compliance with the 15 mandatory React & Full-Sta
 - **Status:** **Implemented & Verified**
 - **Implementation Evidence:**
   TalentGrid uses MongoDB as its primary document-oriented NoSQL database:
-  - **Collections:** Persists 9 distinct collections: `users`, `verificationrequests`, `projects`, `applications`, `engagements`, `milestones`, `tasks`, `deliverables`, `notifications`.
-  - **Polymorphic Embedded Documents:** Uses nested subdocument schemas for role profiles (`studentProfile`, `businessProfile`, `universityProfile`) and deliverable audit logs (`revisions`).
+  - **Collections:** Persists 10 distinct collections: `users`, `verificationrequests`, `projects`, `applications`, `engagements`, `milestones`, `tasks`, `deliverables`, `notifications`, `auditlogs`.
+  - **Polymorphic Embedded Documents:** Uses nested subdocument schemas for role profiles (`studentProfile`, `businessProfile`, `universityProfile`), deliverable audit logs (`revisions`), and account moderation history.
   - **Relational Referencing via ObjectIds:** Enforces foreign-key style referencing (`ref: 'User'`, `ref: 'Project'`, `ref: 'Application'`, `ref: 'Engagement'`, `ref: 'Milestone'`) populated using `.populate()`.
-  - **Aggregation & Compound Indexing:** Optimized indexing strategies powering rapid search, filtering, and tenant isolation.
+  - **Aggregation & Compound Indexing:** Optimized indexing strategies powering rapid search, filtering, moderation workflows, and tenant isolation.
 - **Relevant File Paths:**
   - [backend/src/models/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/)
   - [docs/DATABASE_SCHEMA.md](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/DATABASE_SCHEMA.md)
@@ -347,7 +349,7 @@ The following matrix documents compliance with the 15 mandatory React & Full-Sta
   - [backend/src/config/db.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/config/db.js)
   - [backend/src/server.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/server.js)
 - **Testing Evidence:**
-  - All test suites (`test:security`, `test:marketplace`, `test:application`, `test:collaboration`) connect directly to the live Atlas cluster. Connection test output confirms live host connectivity.
+  - All test suites (`test:security`, `test:marketplace`, `test:application`, `test:collaboration`, `test:admin`) connect directly to the live Atlas cluster. Connection test output confirms live host connectivity.
 
 ---
 
@@ -355,21 +357,22 @@ The following matrix documents compliance with the 15 mandatory React & Full-Sta
 - **Status:** **Implemented & Verified**
 - **Implementation Evidence:**
   Every data entity is modeled through formal Mongoose schemas with strict data types, required constraints, custom validators, pre-save middleware hooks, compound indexes, and model methods:
-  - **9 Data Models:**
-    1. [User.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/User.js): Role enum validation, `pre('save')` bcrypt hashing hook, `comparePassword` instance method, embedded student/business/university profiles.
+  - **10 Data Models:**
+    1. [User.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/User.js): Role enum validation, `pre('save')` bcrypt hashing hook, `comparePassword` instance method, suspension tracking fields, university authorization tracking fields, embedded student/business/university profiles.
     2. [VerificationRequest.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/VerificationRequest.js): Foreign key references, status state machine.
-    3. [Project.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/Project.js): Budget range validator (`maxBudget >= minBudget`), deadline validator, full-text compound indexes (`title`, `description`, `skills`).
+    3. [Project.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/Project.js): Budget range validator (`maxBudget >= minBudget`), deadline validator, moderation status machine (`Pending Review`, `Approved`, `Rejected`, `Removed`), full-text compound indexes (`title`, `description`, `skills`).
     4. [Application.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/Application.js): Compound unique constraint preventing duplicate active proposals, internal notes isolation.
     5. [Engagement.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/Engagement.js): Unique index on `application` guaranteeing idempotent workspace initialization, completion percentage bounds ($0 \le p \le 100$).
     6. [Milestone.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/Milestone.js): Compound sequence index (`{ engagement: 1, sequenceNumber: 1 }`).
     7. [Task.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/Task.js): Status grouping index (`{ engagement: 1, status: 1 }`).
     8. [Deliverable.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/Deliverable.js): Subdocument array `revisions` with embedded version history tracking.
     9. [Notification.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/Notification.js): 10 event type enums, unread query index (`{ recipient: 1, isRead: 1, createdAt: -1 }`).
+    10. [AuditLog.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/AuditLog.js): Immutable administrative audit trail capturing actor, action enum, target type, target ObjectId, description, mandatory reason, previous/new state values, IP address, user agent, and indexed timestamps.
 - **Relevant File Paths:**
   - [backend/src/models/index.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/index.js)
   - [backend/src/models/](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/models/)
 - **Testing Evidence:**
-  - Schema constraints (e.g. unique application index, budget range checks, required field rules) verified in live integration tests.
+  - Schema constraints (e.g. unique application index, budget range checks, required field rules, moderation enum values, audit log integrity) verified in live integration tests.
 
 ---
 
@@ -392,5 +395,6 @@ The following matrix documents the implementation of the functional domain featu
 | **FEAT-11** | Task Management & Work Assignment | Collaborative task management inside the workspace supporting task creation, priority assignment (Low/Medium/High), status tracking (To Do, In Progress, Done), and deadlines. | Phase 6 | **Implemented & Tested** | Complete `Task` model with milestone association, priorities (`Low`, `Medium`, `High`), and statuses (`Todo`, `In Progress`, `In Review`, `Completed`). Interactive 4-column kanban board component `TaskBoard.jsx` with real-time status transitions, milestone filtering, and `TaskModal.jsx`. Tested across all 4 lifecycle transitions in live test suite. |
 | **FEAT-12** | Milestone & Deliverable Tracking | Structured delivery checkpoints defining milestone deliverables, target dates, completion status, and foundational architecture for milestone approval. | Phase 6 | **Implemented & Tested** | Mongoose models `Milestone` and `Deliverable` with versioned revisions history subdocument array, business milestone creation (`MilestoneModal.jsx`), student deliverable submission (`DeliverableModal.jsx`), and business review with mandatory feedback for revision requests (`ReviewDeliverableModal.jsx`). Prerequisite enforcement strictly blocks milestone approval without an approved deliverable. |
 | **FEAT-13** | Modular Architecture & Error Handling | Modular monolithic backend architecture separating routes, controllers, services, models, and middleware, backed by centralized error-handling and REST conventions. | Phase 0/1 | **Implemented & Tested (Baseline)** | Express modular structure in `backend/src/`, `errorHandler.js`, `notFoundHandler.js`, `health.controller.js`. Verified via live test script (HTTP 200/404 responses). |
-| **FEAT-14** | Database Design, Indexing & Integrity | Normalized MongoDB schemas through Mongoose with ObjectId cross-referencing, unique constraints, compound indexes, and tenant-level access isolation. | Phase 0–6 | **Implemented & Tested** | Mongoose connection module in `backend/src/config/db.js` connected to live MongoDB Atlas cluster. Models `User`, `VerificationRequest`, `Project`, `Application`, `Engagement`, `Milestone`, `Task`, `Deliverable`, and `Notification` with ObjectId foreign keys, compound indexes, unique application constraint for idempotent workspaces, deliverable versioning subdocuments, and automated teardown verified across 49 Phase 6 test assertions. |
-| **FEAT-15** | Responsive Frontend SPA & UX | Single-page application built with React, Vite, and Tailwind CSS delivering responsive layouts, accessible UI states, loading indicators, and resilient API communication. | Phase 1 | **Implemented & Tested (Complete UI Foundation)** | 19-component design system in `frontend/src/components/common/`, 25+ routes in `frontend/src/routes/index.jsx`, responsive landing page, 4 distinct dashboards. Built with 0 build errors and 0 ESLint warnings. |
+| **FEAT-14** | Database Design, Indexing & Integrity | Normalized MongoDB schemas through Mongoose with ObjectId cross-referencing, unique constraints, compound indexes, and tenant-level access isolation. | Phase 0–7 | **Implemented & Tested** | Mongoose connection module in `backend/src/config/db.js` connected to live MongoDB Atlas cluster. Models `User`, `VerificationRequest`, `Project`, `Application`, `Engagement`, `Milestone`, `Task`, `Deliverable`, `Notification`, and `AuditLog` with ObjectId foreign keys, compound indexes, unique application constraint for idempotent workspaces, deliverable versioning subdocuments, and automated teardown verified across 90 Phase 7 test assertions and 192 total test assertions. |
+| **FEAT-15** | Responsive Frontend SPA & UX | Single-page application built with React, Vite, and Tailwind CSS delivering responsive layouts, accessible UI states, loading indicators, and resilient API communication. | Phase 1 | **Implemented & Tested (Complete UI Foundation)** | 19-component design system in `frontend/src/components/common/`, 27+ routes in `frontend/src/routes/index.jsx`, responsive landing page, 4 distinct dashboards. Built with 0 build errors and 0 ESLint warnings. |
+| **FEAT-16** | Platform Administration & Moderation | Administrative dashboard with live database aggregation metrics, user suspension/reactivation with reason requirements, project listing moderation (Approve, Reject, Remove, Restore), university verifier authorization management, and immutable system audit logs. | Phase 7 | **Implemented & Tested** | Full Mongoose model `AuditLog.js`, user suspension fields, project moderation state machine, Express admin routes (`/api/admin/*`), security guards (self-suspension and last active admin protection), frontend console (`AdminDashboard.jsx`, `AdminUsersPage.jsx`, `AdminProjectsPage.jsx`, `AdminUniversitiesPage.jsx`, `AdminAuditLogsPage.jsx`), and 90 automated integration test assertions passing against live MongoDB Atlas. |

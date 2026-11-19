@@ -1094,3 +1094,245 @@ All profile endpoints require active authentication and apply strict role-based 
 - **Endpoint:** `PATCH /api/notifications/read-all`
 - **Access:** Private (Authenticated user)
 - **Response (200 OK):** `{ "success": true, "message": "All notifications marked as read", "modifiedCount": 2 }`
+
+---
+
+## 10. Platform Administration & Governance Endpoints (Phase 7)
+
+All endpoints in Section 10 require authentication (`authenticate` middleware) and administrative privileges (`authorizeRoles('admin')`). Non-admin users receive `403 Forbidden`.
+
+### 10.1 Real-Time Dashboard Metrics
+- **Endpoint:** `GET /api/admin/dashboard/stats`
+- **Access:** Private (`admin` role only)
+- **Description:** Aggregates real-time counts across all MongoDB Atlas collections.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "stats": {
+    "users": {
+      "total": 12,
+      "students": 6,
+      "businesses": 3,
+      "universities": 2,
+      "admins": 1,
+      "active": 11,
+      "suspended": 1,
+      "verifiedStudents": 3,
+      "authorizedUniversities": 1
+    },
+    "projects": {
+      "total": 8,
+      "open": 4,
+      "inProgress": 2,
+      "completed": 1,
+      "moderationApproved": 6,
+      "moderationPending": 1,
+      "moderationRejected": 1,
+      "moderationRemoved": 0
+    },
+    "applications": {
+      "total": 14,
+      "pending": 5,
+      "accepted": 4,
+      "rejected": 5
+    },
+    "engagements": {
+      "total": 4,
+      "active": 3,
+      "completed": 1
+    },
+    "verifications": {
+      "total": 5,
+      "pending": 2,
+      "approved": 2,
+      "rejected": 1
+    },
+    "auditLogs": {
+      "total": 18
+    }
+  }
+}
+```
+
+### 10.2 Recent System Activity
+- **Endpoint:** `GET /api/admin/dashboard/recent-activity`
+- **Access:** Private (`admin` role only)
+- **Description:** Returns the latest registrations, published listings, moderation queue items, suspensions, and audit logs.
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "activity": {
+    "recentUsers": [ ... ],
+    "recentProjects": [ ... ],
+    "pendingModerationProjects": [ ... ],
+    "suspendedUsers": [ ... ],
+    "recentAuditLogs": [ ... ]
+  }
+}
+```
+
+### 10.3 User Management Querying
+- **Endpoint:** `GET /api/admin/users`
+- **Access:** Private (`admin` role only)
+- **Query Parameters:** `search`, `role` (`student` | `business` | `university` | `admin` | `all`), `status` (`active` | `suspended` | `all`), `page`, `limit`, `sort` (`newest` | `oldest` | `name_asc` | `name_desc`)
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "count": 10,
+  "totalCount": 42,
+  "totalPages": 5,
+  "currentPage": 1,
+  "users": [ ... ]
+}
+```
+
+### 10.4 User Detail & Related Stats
+- **Endpoint:** `GET /api/admin/users/:id`
+- **Access:** Private (`admin` role only)
+- **Description:** Returns complete user profile, role-specific metrics (e.g. applications count for students, projects count for businesses, verifications handled for universities), and audit log history for that target ID.
+- **Response (200 OK):** `{ "success": true, "user": { ... }, "relatedStats": { ... }, "auditLogs": [ ... ] }`
+
+### 10.5 Suspend User Account
+- **Endpoint:** `PATCH /api/admin/users/:id/suspend`
+- **Access:** Private (`admin` role only)
+- **Request Body:**
+```json
+{
+  "reason": "Submitted fraudulent academic credentials and unverified enrollment proof."
+}
+```
+- **Validation & Security:**
+  - Mandatory reason required (between 5 and 1000 characters).
+  - Admin cannot suspend their own account (`HTTP 400`).
+  - Last active admin protection: system checks `activeAdmins <= 1` before allowing admin suspension (`HTTP 400`).
+  - Sets `status: 'suspended'`, `suspensionReason: reason`, `suspendedAt: Date`, and `suspendedBy: adminId`.
+  - Generates immutable `USER_SUSPENDED` AuditLog record.
+- **Response (200 OK):** Returns updated user profile with `status: "suspended"`.
+
+### 10.6 Reactivate User Account
+- **Endpoint:** `PATCH /api/admin/users/:id/reactivate`
+- **Access:** Private (`admin` role only)
+- **Request Body:** `{ "reason": "Account reactivated after identity verification." }`
+- **Behavior:**
+  - Sets `status: 'active'`, clears `suspensionReason`, records `reactivatedAt` and `reactivatedBy`.
+  - Generates immutable `USER_REACTIVATED` AuditLog record.
+- **Response (200 OK):** Returns updated user profile with `status: "active"`.
+
+### 10.7 Project Listings Moderation Querying
+- **Endpoint:** `GET /api/admin/projects`
+- **Access:** Private (`admin` role only)
+- **Query Parameters:** `search`, `category`, `status`, `moderationStatus` (`Approved` | `Pending Review` | `Rejected` | `Removed` | `all`), `page`, `limit`, `sort`
+- **Response (200 OK):** Returns paginated project listings with populated owner and moderator references.
+
+### 10.8 Project Detail & Moderation Trail
+- **Endpoint:** `GET /api/admin/projects/:id`
+- **Access:** Private (`admin` role only)
+- **Response (200 OK):** Returns project document, owner details, applicants count, active engagements, and moderation audit trail.
+
+### 10.9 Approve Project Listing
+- **Endpoint:** `PATCH /api/admin/projects/:id/approve`
+- **Access:** Private (`admin` role only)
+- **Request Body:** `{ "reason": "Listing meets all quality guidelines" }`
+- **Behavior:** Sets `moderationStatus: 'Approved'`, records `moderatedAt` and `moderatedBy`, logs `PROJECT_APPROVED`.
+- **Response (200 OK):** Returns approved project listing.
+
+### 10.10 Reject Project Listing
+- **Endpoint:** `PATCH /api/admin/projects/:id/reject`
+- **Access:** Private (`admin` role only)
+- **Request Body:**
+```json
+{
+  "reason": "Listing violates guidelines: Incomplete milestone deliverables and unrealistic budget."
+}
+```
+- **Behavior:**
+  - Mandatory reason required (`HTTP 400` if missing).
+  - Sets `moderationStatus: 'Rejected'` and records `moderationReason`.
+  - Listing is immediately excluded from public marketplace discovery (`GET /api/projects`).
+  - Logs `PROJECT_REJECTED` in AuditLog.
+- **Response (200 OK):** Returns rejected project listing.
+
+### 10.11 Remove Project Listing
+- **Endpoint:** `PATCH /api/admin/projects/:id/remove`
+- **Access:** Private (`admin` role only)
+- **Request Body:** `{ "reason": "Terms of service violation: Policy non-compliance." }`
+- **Behavior:**
+  - Mandatory reason required.
+  - Sets `moderationStatus: 'Removed'`. Excluded from marketplace.
+  - Logs `PROJECT_REMOVED` in AuditLog.
+- **Response (200 OK):** Returns removed project listing.
+
+### 10.12 Restore Project Listing
+- **Endpoint:** `PATCH /api/admin/projects/:id/restore`
+- **Access:** Private (`admin` role only)
+- **Request Body:** `{ "reason": "Employer revised project specifications." }`
+- **Behavior:**
+  - Sets `moderationStatus: 'Approved'`, clears moderationReason.
+  - Listing reappears in marketplace discovery.
+  - Logs `PROJECT_RESTORED` in AuditLog.
+- **Response (200 OK):** Returns restored project listing.
+
+### 10.13 University Accounts Management
+- **Endpoint:** `GET /api/admin/universities`
+- **Access:** Private (`admin` role only)
+- **Query Parameters:** `search`, `isAuthorized` (`true` | `false` | `all`), `page`, `limit`
+- **Response (200 OK):** Returns paginated university accounts with authorization timestamps and admin actor references.
+
+### 10.14 Authorize University Verifier
+- **Endpoint:** `PATCH /api/admin/universities/:id/authorize`
+- **Access:** Private (`admin` role only)
+- **Request Body:** `{ "reason": "Institutional credentials verified against national education registry." }`
+- **Behavior:**
+  - Sets `universityProfile.isAuthorized: true`, records `authorizedAt` and `authorizedBy`.
+  - University verifier can now access `/api/verification/requests/pending`.
+  - Logs `UNIVERSITY_AUTHORIZED` in AuditLog.
+- **Response (200 OK):** Returns authorized university user.
+
+### 10.15 Revoke University Authorization
+- **Endpoint:** `PATCH /api/admin/universities/:id/revoke-authorization`
+- **Access:** Private (`admin` role only)
+- **Request Body:** `{ "reason": "Institutional email domain expired." }`
+- **Behavior:**
+  - Sets `universityProfile.isAuthorized: false`, records `revokedAt` and `revokedBy`.
+  - University is barred with `HTTP 403` from verification queues.
+  - Logs `UNIVERSITY_AUTHORIZATION_REVOKED` in AuditLog.
+- **Response (200 OK):** Returns revoked university user.
+
+### 10.16 Platform Audit Logs
+- **Endpoint:** `GET /api/admin/audit-logs`
+- **Access:** Private (`admin` role only)
+- **Query Parameters:** `action`, `targetType` (`User` | `Project`), `search`, `page`, `limit`
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "count": 15,
+  "totalCount": 128,
+  "totalPages": 9,
+  "currentPage": 1,
+  "logs": [
+    {
+      "_id": "6aff845199201f3e7b140021",
+      "action": "USER_SUSPENDED",
+      "targetType": "User",
+      "targetId": "6aff8028bf9173e8f5e3acff",
+      "description": "Suspended user account \"Student Candidate\" (student@talentgrid.edu)",
+      "reason": "Account violation: Submitted unverified credentials",
+      "previousValue": { "status": "active" },
+      "newValue": { "status": "suspended" },
+      "actor": {
+        "_id": "6aff8028bf9173e8f5e3acfd",
+        "name": "Super Admin Alpha",
+        "email": "admin@talentgrid.edu",
+        "role": "admin"
+      },
+      "ipAddress": "127.0.0.1",
+      "userAgent": "Mozilla/5.0 ...",
+      "createdAt": "2026-11-20T04:28:00.000Z"
+    }
+  ]
+}
+```

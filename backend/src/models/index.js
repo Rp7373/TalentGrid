@@ -7,6 +7,7 @@ const Milestone = require('./Milestone');
 const Task = require('./Task');
 const Deliverable = require('./Deliverable');
 const Notification = require('./Notification');
+const AuditLog = require('./AuditLog');
 
 module.exports = {
   User,
@@ -18,4 +19,5 @@ module.exports = {
   Task,
   Deliverable,
   Notification,
+  AuditLog,
 };

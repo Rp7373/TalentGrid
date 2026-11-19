@@ -47,6 +47,26 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ['active', 'pending', 'suspended'],
       default: 'active',
+      index: true,
+    },
+    suspensionReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    suspendedAt: {
+      type: Date,
+    },
+    suspendedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    reactivatedAt: {
+      type: Date,
+    },
+    reactivatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
     },
     // Role-specific subdocuments
     studentProfile: {
@@ -94,6 +114,10 @@ const userSchema = new mongoose.Schema(
       location: { type: String, trim: true, default: '' },
       description: { type: String, trim: true, maxlength: 2000, default: '' },
       isAuthorized: { type: Boolean, default: false },
+      authorizedAt: { type: Date },
+      authorizedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      revokedAt: { type: Date },
+      revokedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     },
   },
   {
@@ -375,6 +399,16 @@ const projectSchema = new mongoose.Schema(
     cancelledAt: { type: Date },
     cancellationReason: { type: String, trim: true, default: '' },
     applicantsCount: { type: Number, default: 0, min: 0 },
+    // Platform Moderation (Phase 7)
+    moderationStatus: {
+      type: String,
+      enum: ['Pending Review', 'Approved', 'Rejected', 'Removed'],
+      default: 'Approved',
+      index: true,
+    },
+    moderationReason: { type: String, trim: true, default: '' },
+    moderatedAt: { type: Date },
+    moderatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   {
     timestamps: true,
@@ -384,9 +418,11 @@ const projectSchema = new mongoose.Schema(
 
 ### Constraints & Indexing Strategy
 
-1. **Marketplace Browsing Compound Index: `{ status: 1, applicationDeadline: 1, createdAt: -1 }`:**
+1. **Marketplace Moderation Compound Index: `{ moderationStatus: 1, status: 1 }`:**
+   - Excludes `Rejected` and `Removed` listings from public marketplace exploration queries.
+2. **Marketplace Browsing Compound Index: `{ status: 1, applicationDeadline: 1, createdAt: -1 }`:**
    - Powers the public marketplace query engine, ensuring sub-10ms performance when filtering for active, non-expired projects sorted by creation date.
-2. **Business Ownership Compound Index: `{ owner: 1, status: 1, createdAt: -1 }`:**
+3. **Business Ownership Compound Index: `{ owner: 1, status: 1, createdAt: -1 }`:**
    - Powers the Business "My Projects" dashboard, facilitating rapid filtering by ownership and status tab (`Draft`, `Open`, `Closed`).
 3. **Compound Facet Indexes:**
    - `{ category: 1, status: 1 }`: Fast category counts and category-specific marketplace browsing.
@@ -856,3 +892,91 @@ const notificationSchema = new mongoose.Schema(
 
 ### Unread Count & Query Index
 - `{ recipient: 1, isRead: 1, createdAt: -1 }`: Optimizes real-time unread badge counts and chronological notification feed rendering.
+
+---
+
+## 10. Audit Log Collection (`auditlogs`)
+
+The `AuditLog` model represents an append-only, immutable administrative security journal recording user suspensions, reactivations, project listing quality moderations, and institutional verifier credential authorizations.
+
+### Schema Definition
+```javascript
+const auditLogSchema = new mongoose.Schema(
+  {
+    actor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Audit log actor reference is required'],
+      index: true,
+    },
+    action: {
+      type: String,
+      required: [true, 'Audit log action is required'],
+      enum: [
+        'USER_SUSPENDED',
+        'USER_REACTIVATED',
+        'PROJECT_APPROVED',
+        'PROJECT_REJECTED',
+        'PROJECT_REMOVED',
+        'PROJECT_RESTORED',
+        'UNIVERSITY_AUTHORIZED',
+        'UNIVERSITY_AUTHORIZATION_REVOKED',
+      ],
+      index: true,
+    },
+    targetType: {
+      type: String,
+      required: [true, 'Target type is required'],
+      enum: ['User', 'Project'],
+      index: true,
+    },
+    targetId: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: [true, 'Target ID is required'],
+      index: true,
+    },
+    description: {
+      type: String,
+      required: [true, 'Audit log description is required'],
+      trim: true,
+    },
+    reason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    previousValue: {
+      type: mongoose.Schema.Types.Mixed,
+    },
+    newValue: {
+      type: mongoose.Schema.Types.Mixed,
+    },
+    ipAddress: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    userAgent: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+      index: true,
+    },
+  },
+  {
+    timestamps: false,
+  }
+);
+```
+
+### Indexing & Query Strategy
+1. **Reverse Chronological Compound Index: `{ createdAt: -1 }`:**
+   - Powers the real-time administrator activity stream on `/admin/dashboard` and the default sort for the paginated audit console (`/admin/audit-logs`).
+2. **Action-Filtered Compound Index: `{ action: 1, createdAt: -1 }`:**
+   - Accelerates security incident investigations when auditing specific operational events (e.g. `USER_SUSPENDED` or `UNIVERSITY_AUTHORIZATION_REVOKED`).
+3. **Target Entity Compound Index: `{ targetType: 1, targetId: 1, createdAt: -1 }`:**
+   - Enables instant lookup of the complete administrative audit trail for a specific user profile or project listing modal.

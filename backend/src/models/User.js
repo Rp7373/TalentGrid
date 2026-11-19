@@ -41,6 +41,26 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ['active', 'pending', 'suspended'],
       default: 'active',
+      index: true,
+    },
+    suspensionReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    suspendedAt: {
+      type: Date,
+    },
+    suspendedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    reactivatedAt: {
+      type: Date,
+    },
+    reactivatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
     },
     // Role-specific subdocuments
     studentProfile: {
@@ -88,6 +108,10 @@ const userSchema = new mongoose.Schema(
       location: { type: String, trim: true, default: '' },
       description: { type: String, trim: true, maxlength: 2000, default: '' },
       isAuthorized: { type: Boolean, default: false },
+      authorizedAt: { type: Date },
+      authorizedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      revokedAt: { type: Date },
+      revokedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     },
   },
   {

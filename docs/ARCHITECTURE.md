@@ -428,3 +428,122 @@ Instead of overwriting previous work when revisions are requested:
 
 - Notifications are persisted in MongoDB Atlas with indexing on `{ recipient: 1, isRead: 1, createdAt: -1 }`.
 - Lightweight unread-count queries (`GET /api/notifications/unread-count`) minimize server overhead while providing real-time notification alerts.
+
+---
+
+## 9. Platform Administration & Governance Architecture (Phase 7)
+
+Phase 7 introduces the superuser administrative plane, establishing system-wide security, tenant moderation, listing quality control, and an immutable security audit journal.
+
+### 9.1 Administrative Access Control & Defense in Depth
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                 Incoming Administrative Request             │
+│                      e.g. PATCH /api/admin/*                │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                               ▼
+            ┌──────────────────────────────────────┐
+            │ 1. authenticate Middleware           │
+            │    • Verifies JWT session token      │
+            │    • Loads User document from DB     │
+            │    • Enforces user.status === 'active'│
+            └──────────────────┬───────────────────┘
+                               │ (OK)
+                               ▼
+            ┌──────────────────────────────────────┐
+            │ 2. authorizeRoles('admin')           │
+            │    • Checks req.user.role === 'admin'│
+            │    • Rejects students/clients (403)  │
+            └──────────────────┬───────────────────┘
+                               │ (OK)
+                               ▼
+            ┌──────────────────────────────────────┐
+            │ 3. express-validator Schemas         │
+            │    • Validates ObjectId parameters   │
+            │    • Enforces mandatory reasons      │
+            └──────────────────┬───────────────────┘
+                               │ (OK)
+                               ▼
+            ┌──────────────────────────────────────┐
+            │ 4. Admin Controller Safeguards       │
+            │    • Blocks admin self-suspension    │
+            │    • Protects last active admin      │
+            │    • Creates immutable AuditLog entry│
+            └──────────────────┬───────────────────┘
+                               │
+                               ▼
+                     [MongoDB Operations]
+```
+
+1. **Strict 403 Barrier on Non-Admins:**
+   - Any request from an unauthenticated caller returns `401 Unauthorized`.
+   - Any request from a `student`, `business`, or `university` account returns `403 Forbidden`.
+2. **Account Suspension Defense:**
+   - `auth.middleware.js` checks `if (user.status !== 'active') return res.status(403)`.
+   - `auth.controller.js` blocks login with `HTTP 403` if account status is suspended.
+   - When an account is suspended, all existing relational records (projects, proposals, workspaces) remain preserved in the database.
+3. **Self-Suspension Guard:**
+   - An administrator cannot suspend their own account (`req.user._id.toString() === targetUser._id.toString()`).
+4. **Last Active Administrator Protection:**
+   - System counts active admins: `User.countDocuments({ role: 'admin', status: 'active' })`.
+   - If active count $\le 1$, suspension is strictly rejected with `400 Bad Request` to prevent accidental platform lockout.
+
+### 9.2 Project Listing Moderation State Machine
+
+Listing moderation is architected as an independent state dimension from publication status:
+
+```
+                  ┌──────────────────────┐
+                  │    Business Posts    │
+                  │ (status: Draft/Open) │
+                  └──────────┬───────────┘
+                             │
+                             ▼
+                ┌──────────────────────────┐
+                │ moderationStatus:        │
+                │ Approved (Default)       │
+                └──────────┬───────────────┘
+                           │
+             ┌─────────────┴─────────────┐
+             ▼                           ▼
+┌─────────────────────────┐ ┌─────────────────────────┐
+│ moderationStatus:       │ │ moderationStatus:       │
+│ Rejected                │ │ Removed                 │
+│ (Mandatory Reason)      │ │ (Mandatory Reason)      │
+└────────────┬────────────┘ └────────────┬────────────┘
+             │                           │
+             └─────────────┬─────────────┘
+                           ▼
+              ┌──────────────────────────┐
+              │ Admin Restore Action     │
+              │ (moderationStatus:       │
+              │  Approved)               │
+              └──────────────────────────┘
+```
+
+- **Marketplace Isolation:** Public exploration queries (`GET /api/projects`) append `{ moderationStatus: { $nin: ['Rejected', 'Removed'] } }`. Rejected and removed listings are excluded from public search and category facets.
+- **Detail Access Restriction:** If `project.moderationStatus` is `Rejected` or `Removed`, `getProjectById` strictly permits access only to the listing owner business or platform `admin`.
+
+### 9.3 University Verifier Governance
+
+- Newly registered universities default to `isAuthorized: false`.
+- Platform administrators review institutional credentials via `GET /api/admin/universities`.
+- Authorization is toggled via `PATCH /api/admin/universities/:id/authorize` or `revoke-authorization`.
+- Verification middleware `requireAuthorizedUniversity` enforces that only authorized institutions can access student verification queues (`GET /api/verification/requests/pending`).
+
+### 9.4 Immutable Security Audit Log Engine
+
+- Model: `AuditLog.js` in collection `auditlogs`.
+- Every administrative action generates an immutable record capturing:
+  - `actor`: ObjectId reference to acting administrator.
+  - `action`: Specific operation enum.
+  - `targetType`: `User` or `Project`.
+  - `targetId`: Unique target ObjectId.
+  - `description`: Human-readable summary.
+  - `reason`: Mandatory operational justification.
+  - `previousValue` and `newValue`: State diff.
+  - `ipAddress` and `userAgent`: Client metadata.
+  - `createdAt`: Indexed audit timestamp.
+- The audit log is read-only and accessible exclusively through `GET /api/admin/audit-logs`. Non-admin accounts receive `HTTP 403`.

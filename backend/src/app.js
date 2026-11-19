@@ -16,6 +16,7 @@ const milestoneRoutes = require('./routes/milestone.routes');
 const taskRoutes = require('./routes/task.routes');
 const deliverableRoutes = require('./routes/deliverable.routes');
 const notificationRoutes = require('./routes/notification.routes');
+const adminRoutes = require('./routes/admin.routes');
 const cookieParser = require('./middleware/cookieParser');
 const errorHandler = require('./middleware/errorHandler');
 const notFoundHandler = require('./middleware/notFoundHandler');
@@ -76,6 +77,7 @@ app.use('/api/milestones', milestoneRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/deliverables', deliverableRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Catch 404 for unknown routes
 app.use(notFoundHandler);
