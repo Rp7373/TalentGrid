@@ -93,7 +93,11 @@
      - `AuthContext` and `useAuth` hook managing `{ user, isAuthenticated, isLoading, login, logout, register* }`.
      - `ProtectedRoute` component enforcing authentication and role redirection.
      - Form integration on `LoginPage`, `StudentRegisterPage`, `BusinessRegisterPage`, and `UniversityRegisterPage`.
-  5. **Verification Evidence:**
-     - 32 automated test assertions passing across encryption, JWT, role authorization, and endpoints.
-     - Production build: `vite build` completed cleanly (68 modules transformed).
+  5. **Verification Evidence & Phase 2 Corrections:**
+     - **Roadmap Verification:** Fully aligned with master roadmap (Phase 0 Foundation, Phase 1 UI, Phase 2 Auth, Phase 3 Profiles & Verification, Phase 4 Marketplace, Phase 5 Applications, Phase 6 Collaboration, Phase 7 Admin, Phase 8 Testing & Deployment).
+     - **Registration Alignment:** Registration endpoints do not issue tokens or set auth cookies; residual cookies are cleared; users are redirected to `/login` for independent authentication.
+     - **Security Layer:** Password hashes excluded from API serialization, active status required in login and token verification, SameSite=Lax CSRF defense, CORS credentials locked to configured CLIENT_URL.
+     - **Testing Hierarchy:** Unit tests (bcrypt, JWT, RBAC middleware, validators, error responses) isolated from live MongoDB dependency; live integration tests documented as requiring active MongoDB connection.
+     - 35 automated unit & isolation assertions passing.
+     - Production build: `vite build` completed cleanly (69 modules transformed).
      - ESLint: 0 errors, 0 warnings.

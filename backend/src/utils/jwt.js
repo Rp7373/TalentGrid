@@ -21,15 +21,17 @@ const generateToken = (user) => {
 
 /**
  * Set a secure HttpOnly cookie containing the JWT token.
+ * Defaults to SameSite=Lax for robust CSRF defense in modern browsers.
  */
 const setAuthCookie = (res, token) => {
   const isProduction = process.env.NODE_ENV === 'production';
+  const sameSite = process.env.COOKIE_SAMESITE || 'lax';
   const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
 
   res.cookie('token', token, {
     httpOnly: true, // Prevents client-side JS from reading cookie (XSS protection)
     secure: isProduction, // HTTPS only in production
-    sameSite: isProduction ? 'none' : 'lax', // CSRF mitigation
+    sameSite, // 'lax' prevents the cookie from being sent on cross-site subrequests (CSRF protection)
     maxAge,
     path: '/',
   });
@@ -40,11 +42,12 @@ const setAuthCookie = (res, token) => {
  */
 const clearAuthCookie = (res) => {
   const isProduction = process.env.NODE_ENV === 'production';
+  const sameSite = process.env.COOKIE_SAMESITE || 'lax';
 
   res.cookie('token', '', {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    sameSite,
     expires: new Date(0),
     path: '/',
   });

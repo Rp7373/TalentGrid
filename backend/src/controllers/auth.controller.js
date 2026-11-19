@@ -32,14 +32,13 @@ const registerStudent = async (req, res, next) => {
       },
     });
 
-    const token = generateToken(user);
-    setAuthCookie(res, token);
+    // Ensure registration does not leave an authentication cookie behind
+    clearAuthCookie(res);
 
     res.status(201).json({
       success: true,
-      message: 'Student account registered successfully.',
+      message: 'Student account registered successfully. Please sign in with your credentials.',
       user: user.toJSON(),
-      token,
     });
   } catch (error) {
     next(error);
@@ -78,14 +77,13 @@ const registerBusiness = async (req, res, next) => {
       },
     });
 
-    const token = generateToken(user);
-    setAuthCookie(res, token);
+    // Ensure registration does not leave an authentication cookie behind
+    clearAuthCookie(res);
 
     res.status(201).json({
       success: true,
-      message: 'Business account registered successfully.',
+      message: 'Business account registered successfully. Please sign in with your credentials.',
       user: user.toJSON(),
-      token,
     });
   } catch (error) {
     next(error);
@@ -124,14 +122,13 @@ const registerUniversity = async (req, res, next) => {
       },
     });
 
-    const token = generateToken(user);
-    setAuthCookie(res, token);
+    // Ensure registration does not leave an authentication cookie behind
+    clearAuthCookie(res);
 
     res.status(201).json({
       success: true,
-      message: 'University verifier account registered successfully.',
+      message: 'University verifier account registered successfully. Please sign in with your credentials.',
       user: user.toJSON(),
-      token,
     });
   } catch (error) {
     next(error);

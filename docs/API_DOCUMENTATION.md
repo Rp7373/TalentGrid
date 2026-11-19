@@ -27,8 +27,8 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
 ### 1.2 System Health Check
 - **Endpoint:** `GET /api/health`
 - **Access:** Public
-- **Description:** Returns server uptime, environment, and database connection state.
-- **Response (200 OK):**
+- **Description:** Returns server uptime, environment, and database connection state (`disconnected`, `connected`, `connecting`).
+- **Response (200 OK - when disconnected):**
 ```json
 {
   "status": "ok",
@@ -36,7 +36,7 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
   "timestamp": "2026-11-20T01:25:00.000Z",
   "uptime": "142s",
   "environment": "development",
-  "database": "connected",
+  "database": "disconnected",
   "version": "1.0.0"
 }
 ```
@@ -48,7 +48,7 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
 ### 2.1 Student Registration
 - **Endpoint:** `POST /api/auth/register/student`
 - **Access:** Public
-- **Description:** Registers a new Student/Freelancer account with `student` role.
+- **Description:** Registers a new Student/Freelancer account with `student` role. Note: Registration creates the account but does NOT authenticate or issue an auth cookie. The user must sign in separately.
 - **Request Body:**
 ```json
 {
@@ -63,7 +63,7 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
 ```json
 {
   "success": true,
-  "message": "Student account registered successfully.",
+  "message": "Student account registered successfully. Please sign in with your credentials.",
   "user": {
     "_id": "673cf2b4...",
     "name": "Ananya Patel",
@@ -77,8 +77,7 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
     },
     "createdAt": "2026-11-20T01:25:00.000Z",
     "updatedAt": "2026-11-20T01:25:00.000Z"
-  },
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
 }
 ```
 - **Error Responses:**
@@ -88,7 +87,7 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
 ### 2.2 Business Registration
 - **Endpoint:** `POST /api/auth/register/business`
 - **Access:** Public
-- **Description:** Registers an organization client account with `business` role.
+- **Description:** Registers an organization client account with `business` role. Does not issue an auth cookie.
 - **Request Body:**
 ```json
 {
@@ -103,7 +102,7 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
 ```json
 {
   "success": true,
-  "message": "Business account registered successfully.",
+  "message": "Business account registered successfully. Please sign in with your credentials.",
   "user": {
     "_id": "673cf2b5...",
     "name": "Vikram Sharma",
@@ -116,15 +115,14 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
       "website": "https://innovatetech.in",
       "isVerified": false
     }
-  },
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
 }
 ```
 
 ### 2.3 University Verifier Registration
 - **Endpoint:** `POST /api/auth/register/university`
 - **Access:** Public
-- **Description:** Registers an institutional verification officer with `university` role.
+- **Description:** Registers an institutional verification officer with `university` role. Does not issue an auth cookie.
 - **Request Body:**
 ```json
 {
@@ -139,7 +137,7 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
 ```json
 {
   "success": true,
-  "message": "University verifier account registered successfully.",
+  "message": "University verifier account registered successfully. Please sign in with your credentials.",
   "user": {
     "_id": "673cf2b6...",
     "name": "Dr. Bilal Ahmed",
@@ -152,8 +150,7 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
       "facultyName": "Dr. Bilal Ahmed",
       "isAuthorized": false
     }
-  },
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
 }
 ```
 

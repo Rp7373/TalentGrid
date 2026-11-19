@@ -57,8 +57,8 @@ TalentGrid is architected as a **modular monolithic MERN stack application** wit
 4. Backend `express-validator` validates and sanitizes input.
 5. Controller checks for duplicate accounts; returns `409 Conflict` if email exists.
 6. Mongoose `pre('save')` hook hashes password with `bcryptjs`.
-7. User record created in MongoDB.
-8. User is directed to `/login` with a clear confirmation toast.
+7. User record created in MongoDB. No JWT or authentication cookie is issued upon registration; any existing cookie is explicitly cleared.
+8. User is directed to `/login` with a clear confirmation toast to sign in separately.
 
 ### Login Flow
 1. User enters email and password at `/login`.
@@ -97,3 +97,32 @@ TalentGrid enforces role-based access control **on both frontend and backend**:
 3. **Admin Privilege Isolation:**
    - The `admin` role cannot be registered through public endpoints (`POST /api/auth/register/admin` returns `404 Not Found`).
    - Admins can only be provisioned through server-level execution (`npm run seed:admin`) using environment variables.
+
+---
+
+## 4. Security Architecture & CSRF Defense Decision
+
+Cookie-based authentication requires explicit CSRF (Cross-Site Request Forgery) protection strategies. The TalentGrid security architecture employs a layered defense-in-depth model:
+
+1. **`SameSite=Lax` Cookie Attribute (Primary Defense):**
+   - The authentication cookie (`token`) is set with `SameSite: 'lax'` (or configurable via `COOKIE_SAMESITE`).
+   - In modern browsers, `SameSite=Lax` guarantees that the authentication cookie is **never attached to cross-site subrequests** (e.g. `fetch()`, `XMLHttpRequest`) or cross-site data-mutating requests (`POST`, `PUT`, `DELETE`, `PATCH`).
+   - This prevents malicious third-party websites from executing authenticated actions on behalf of a logged-in user.
+
+2. **CORS Strict Origin Whitelisting:**
+   - The Express backend strictly validates `req.headers.origin` against the allowed `CLIENT_URL` (e.g. `http://localhost:5173` in development, production client URL in production).
+   - Wildcards (`*`) are disallowed when `credentials: true`.
+   - Unauthorized origins are rejected immediately with a CORS policy violation error.
+
+3. **Preflight Enforcement for JSON Payloads:**
+   - All state-altering API requests (`/api/auth/*`) require `Content-Type: application/json`.
+   - Standard HTML forms cannot send `application/json` without triggering a browser CORS preflight `OPTIONS` request.
+   - The preflight request does not include credentials; if the origin is not whitelisted by CORS, the preflight fails and the browser drops the actual mutating request before it can reach the backend handler.
+
+4. **HttpOnly & Secure Flags:**
+   - `httpOnly: true`: Prevents client-side JavaScript access via `document.cookie`, mitigating credential theft via Cross-Site Scripting (XSS).
+   - `secure: true`: In production (`NODE_ENV === 'production'`), cookies are strictly transmitted over encrypted HTTPS connections.
+
+5. **Session Invalidation:**
+   - Explicit logout (`POST /api/auth/logout`) clears the authentication cookie with `expires: new Date(0)`.
+   - Registration endpoints also clear any residual cookie so unauthenticated states are strictly maintained after sign-up.

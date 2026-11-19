@@ -17,16 +17,23 @@ const app = express();
 const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
 const corsOptions = {
   origin: (origin, callback) => {
-    // Allow requests with no origin (like mobile apps, curl, postman) or matching allowedOrigin
-    if (!origin || origin === allowedOrigin || process.env.NODE_ENV !== 'production') {
-      callback(null, true);
-    } else {
-      callback(new Error(`CORS policy violation: Origin ${origin} not allowed`));
+    // Allow non-browser agents (no origin header, e.g. curl/Postman)
+    if (!origin) {
+      return callback(null, true);
     }
+    // In production, strictly match configured CLIENT_URL
+    if (origin === allowedOrigin) {
+      return callback(null, true);
+    }
+    // In development, allow local frontend ports
+    if (process.env.NODE_ENV !== 'production' && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS policy violation: Origin ${origin} not permitted`));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With'],
 };
 
 app.use(cors(corsOptions));

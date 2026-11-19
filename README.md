@@ -16,7 +16,23 @@ Key pillars of the platform:
 
 ---
 
-## 2. Technology Stack
+## 2. Approved Development Roadmap
+
+The development of TalentGrid follows this sequential roadmap:
+
+- **Phase 0 – Project Foundation** *(Completed & Audited)*
+- **Phase 1 – Frontend UI Foundation** *(Completed)*
+- **Phase 2 – Authentication and Authorization** *(Completed & Verified)*
+- **Phase 3 – Profiles and University Verification** *(Upcoming)*
+- **Phase 4 – Project Marketplace** *(Upcoming)*
+- **Phase 5 – Application Management** *(Upcoming)*
+- **Phase 6 – Collaboration and Notifications** *(Upcoming)*
+- **Phase 7 – Administration** *(Upcoming)*
+- **Phase 8 – Final Testing and Academic Audit / Deployment** *(Upcoming)*
+
+---
+
+## 3. Technology Stack
 
 ### Frontend (`frontend/`)
 - **Library/Framework:** React 18 (SPA)
@@ -37,7 +53,7 @@ Key pillars of the platform:
 
 ---
 
-## 3. Project Structure
+## 4. Project Structure
 
 ```
 TalentGrid/
@@ -118,7 +134,7 @@ TalentGrid/
 
 ---
 
-## 4. Installation Instructions
+## 5. Installation Instructions
 
 ### Prerequisites
 - **Node.js:** v18.0.0 or higher (v20+ recommended)
@@ -149,7 +165,7 @@ TalentGrid/
 
 ---
 
-## 5. Environment Configuration
+## 6. Environment Configuration
 
 ### Backend Configuration (`backend/.env`)
 Copy `backend/.env.example` to `backend/.env`:
@@ -187,7 +203,7 @@ VITE_API_BASE_URL=http://localhost:5000/api
 
 ---
 
-## 6. Authentication & Authorization (Phase 2)
+## 7. Authentication & Authorization (Phase 2)
 
 TalentGrid implements role-based access control (RBAC) with secure session handling via standard HttpOnly cookies and JSON Web Tokens.
 
@@ -225,7 +241,7 @@ All endpoints are prefixed with `/api/auth`:
 
 ---
 
-## 7. Running the Application
+## 8. Running the Application
 
 ### Start Backend Server
 From the `backend/` directory:
@@ -254,7 +270,7 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 ---
 
-## 8. Database Setup Instructions
+## 9. Database Setup Instructions
 
 1. **Using MongoDB Atlas (Recommended):**
    - Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
@@ -273,7 +289,7 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 ---
 
-## 9. Comprehensive Documentation
+## 10. Comprehensive Documentation
 
 - [Academic Requirements Matrix (15 CA3 Criteria)](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/ACADEMIC_REQUIREMENTS.md)
 - [Chronological Development Log](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docs/DEVELOPMENT_LOG.md)
@@ -283,7 +299,7 @@ The landing view displays **TalentGrid – Where Talent Meets Opportunity** and 
 
 ---
 
-## 10. Academic Context
+## 11. Academic Context
 - **Academic Course:** CAP646 (Project Report – CA3)
 - **Programme:** Master of Computer Applications (MCA)
 - **Department:** School of Computer Applications, Lovely Professional University
