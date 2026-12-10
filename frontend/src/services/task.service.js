@@ -1,18 +1,6 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
-const TASKS_URL = `${API_BASE_URL}/tasks`;
+import { apiFetch } from './httpClient';
 
-const handleResponse = async (response) => {
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const error = new Error(data.message || `Request failed with status ${response.status}`);
-    error.status = response.status;
-    error.errors = data.errors || [];
-    throw error;
-  }
-
-  return data;
-};
+const TASKS_PATH = '/tasks';
 
 const buildQueryString = (params = {}) => {
   const searchParams = new URLSearchParams();
@@ -29,13 +17,10 @@ const buildQueryString = (params = {}) => {
  * Create a new task within an engagement (Business only)
  */
 export const createTask = async (taskData) => {
-  const response = await fetch(TASKS_URL, {
+  return apiFetch(TASKS_PATH, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify(taskData),
   });
-  return handleResponse(response);
 };
 
 /**
@@ -43,48 +28,36 @@ export const createTask = async (taskData) => {
  */
 export const getTasksByEngagement = async (engagementId, filters = {}) => {
   const query = buildQueryString(filters);
-  const response = await fetch(`${TASKS_URL}/engagement/${engagementId}${query}`, {
+  return apiFetch(`${TASKS_PATH}/engagement/${engagementId}${query}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Get task by ID
  */
 export const getTaskById = async (id) => {
-  const response = await fetch(`${TASKS_URL}/${id}`, {
+  return apiFetch(`${TASKS_PATH}/${id}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Update task details (Business only)
  */
 export const updateTask = async (id, taskData) => {
-  const response = await fetch(`${TASKS_URL}/${id}`, {
+  return apiFetch(`${TASKS_PATH}/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify(taskData),
   });
-  return handleResponse(response);
 };
 
 /**
  * Update task progress status (Todo, In Progress, In Review, Completed)
  */
 export const updateTaskStatus = async (id, status) => {
-  const response = await fetch(`${TASKS_URL}/${id}/status`, {
+  return apiFetch(`${TASKS_PATH}/${id}/status`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify({ status }),
   });
-  return handleResponse(response);
 };

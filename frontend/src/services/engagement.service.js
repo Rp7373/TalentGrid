@@ -1,18 +1,6 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
-const ENGAGEMENTS_URL = `${API_BASE_URL}/engagements`;
+import { apiFetch } from './httpClient';
 
-const handleResponse = async (response) => {
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const error = new Error(data.message || `Request failed with status ${response.status}`);
-    error.status = response.status;
-    error.errors = data.errors || [];
-    throw error;
-  }
-
-  return data;
-};
+const ENGAGEMENTS_PATH = '/engagements';
 
 const buildQueryString = (params = {}) => {
   const searchParams = new URLSearchParams();
@@ -30,35 +18,26 @@ const buildQueryString = (params = {}) => {
  */
 export const getEngagements = async (filters = {}) => {
   const query = buildQueryString(filters);
-  const response = await fetch(`${ENGAGEMENTS_URL}${query}`, {
+  return apiFetch(`${ENGAGEMENTS_PATH}${query}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Get detailed engagement workspace by ID
  */
 export const getEngagementById = async (id) => {
-  const response = await fetch(`${ENGAGEMENTS_URL}/${id}`, {
+  return apiFetch(`${ENGAGEMENTS_PATH}/${id}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Update engagement status (e.g. Active, Completed, On Hold, Cancelled)
  */
 export const updateEngagementStatus = async (id, statusData) => {
-  const response = await fetch(`${ENGAGEMENTS_URL}/${id}/status`, {
+  return apiFetch(`${ENGAGEMENTS_PATH}/${id}/status`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify(statusData),
   });
-  return handleResponse(response);
 };
