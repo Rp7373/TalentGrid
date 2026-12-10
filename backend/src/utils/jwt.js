@@ -177,8 +177,9 @@ const verifyRefreshToken = (token) => {
  */
 const getCookieOptions = (path = '/') => {
   const isProduction = process.env.NODE_ENV === 'production';
-  const rawSameSite = (process.env.COOKIE_SAMESITE || 'lax').trim().toLowerCase();
-  const sameSite = ['lax', 'strict', 'none'].includes(rawSameSite) ? rawSameSite : 'lax';
+  const defaultSameSite = isProduction ? 'none' : 'lax';
+  const rawSameSite = (process.env.COOKIE_SAMESITE || defaultSameSite).trim().toLowerCase();
+  const sameSite = ['lax', 'strict', 'none'].includes(rawSameSite) ? rawSameSite : defaultSameSite;
   const secure = isProduction || sameSite === 'none';
 
   return {

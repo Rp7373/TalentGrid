@@ -1,4 +1,5 @@
 const dotenv = require('dotenv');
+const mongoose = require('mongoose');
 
 // Load environment configuration
 dotenv.config();
@@ -7,15 +8,16 @@ const app = require('./app');
 const { connectDB } = require('./config/db');
 
 const PORT = process.env.PORT || 5000;
+const HOST = '0.0.0.0';
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
 // Initialize server and database connection
 const startServer = () => {
   // Start HTTP server immediately so health checks and requests are handled without waiting
-  const server = app.listen(PORT, () => {
+  const server = app.listen(PORT, HOST, () => {
     console.log(` TalentGrid Server running in [${NODE_ENV}] mode`);
-    console.log(` URL: http://localhost:${PORT}`);
-    console.log(` Health check: http://localhost:${PORT}/api/health`);
+    console.log(` Listening on: http://${HOST}:${PORT}`);
+    console.log(` Health check: http://${HOST}:${PORT}/api/health`);
   });
 
   // Initiate MongoDB connection asynchronously (non-blocking)
@@ -26,8 +28,13 @@ const startServer = () => {
   // Graceful shutdown handling
   const handleShutdown = (signal) => {
     console.log(`Received ${signal}. Shutting down gracefully...`);
-    server.close(() => {
+    server.close(async () => {
       console.log('HTTP server closed.');
+      try {
+        await mongoose.connection.close();
+      } catch (err) {
+        console.error(`Error closing MongoDB connection: ${err.message}`);
+      }
       process.exit(0);
     });
   };

@@ -41,22 +41,46 @@ const app = express();
 app.set('trust proxy', resolveTrustProxy());
 
 // CORS configuration
-const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+const normalizeOrigin = (value) => value.trim().replace(/\/+$/, '');
+
+const getConfiguredOrigins = () => {
+  const raw = process.env.CLIENT_URL;
+  if (!raw || !raw.trim()) {
+    return process.env.NODE_ENV === 'production' ? [] : ['http://localhost:5173'];
+  }
+  return raw
+    .split(',')
+    .map(normalizeOrigin)
+    .filter((origin) => origin && origin !== '*');
+};
+
 const corsOptions = {
   origin: (origin, callback) => {
-    // Allow non-browser agents (no origin header, e.g. curl/Postman)
+    // Allow non-browser agents (no origin header, e.g. curl/Postman/Render health checks)
     if (!origin) {
       return callback(null, true);
     }
-    // In production, strictly match configured CLIENT_URL
-    if (origin === allowedOrigin) {
+
+    const normalizedOrigin = normalizeOrigin(origin);
+    const allowedOrigins = getConfiguredOrigins();
+
+    // Match configured CLIENT_URL origin(s)
+    if (allowedOrigins.includes(normalizedOrigin)) {
       return callback(null, true);
     }
-    // In development, allow local frontend ports
-    if (process.env.NODE_ENV !== 'production' && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))) {
+
+    // In non-production, allow local development frontend ports
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      (normalizedOrigin.startsWith('http://localhost:') ||
+        normalizedOrigin.startsWith('http://127.0.0.1:'))
+    ) {
       return callback(null, true);
     }
-    return callback(new Error(`CORS policy violation: Origin ${origin} not permitted`));
+
+    const corsError = new Error(`CORS policy violation: Origin ${origin} not permitted`);
+    corsError.statusCode = 403;
+    return callback(corsError);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -64,6 +88,7 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // Built-in body parsing middleware
 app.use(express.json());
