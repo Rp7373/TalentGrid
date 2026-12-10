@@ -20,6 +20,13 @@ const deliverableRoutes = require('./routes/deliverable.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const adminRoutes = require('./routes/admin.routes');
 const cookieParser = require('./middleware/cookieParser');
+const {
+  resolveTrustProxy,
+  apiLimiter,
+  loginLimiter,
+  registerLimiter,
+  refreshLimiter,
+} = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
 const notFoundHandler = require('./middleware/notFoundHandler');
 const { validateJwtConfig } = require('./utils/jwt');
@@ -28,6 +35,10 @@ const { validateJwtConfig } = require('./utils/jwt');
 validateJwtConfig();
 
 const app = express();
+
+// Trust the immediate reverse proxy hop (Render / Railway / Nginx) without
+// blindly trusting arbitrary client-supplied X-Forwarded-For proxy chains.
+app.set('trust proxy', resolveTrustProxy());
 
 // CORS configuration
 const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -71,8 +82,18 @@ app.get('/', (req, res) => {
   });
 });
 
-// Mount API routes
+// Mount health endpoint before rate limiters so monitoring remains accessible
 app.use('/api', healthRoutes);
+
+// Mount strict authentication rate limiters before general API limiter & auth routes
+app.use('/api/auth/login', loginLimiter);
+app.use('/api/auth/register', registerLimiter);
+app.use('/api/auth/refresh', refreshLimiter);
+
+// General API rate limiter for all other /api/* endpoints
+app.use('/api', apiLimiter);
+
+// Mount API feature routes
 app.use('/api/auth', authRoutes);
 app.use('/api/profiles', profileRoutes);
 app.use('/api/verification', verificationRoutes);

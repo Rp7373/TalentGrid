@@ -10,6 +10,7 @@
     "authorize:university": "node src/utils/authorizeUniversity.js",
     "test:auth": "node tests/auth_integration.cjs",
     "test:refresh": "node tests/refresh_token_integration.cjs",
+    "test:rate-limit": "node tests/rate_limit_integration.cjs",
     "test:security": "node tests/security_verification.cjs",
     "test:marketplace": "node tests/marketplace_integration.cjs",
     "test:application": "node tests/application_integration.cjs",
@@ -31,6 +32,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.2",
+    "express-rate-limit": "^8.7.6",
     "express-validator": "^7.2.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.8.2"
