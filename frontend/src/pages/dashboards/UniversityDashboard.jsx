@@ -10,6 +10,7 @@ import useAuth from '../../hooks/useAuth';
 import { getUniversityProfile } from '../../services/profile.service';
 import { getPendingRequests } from '../../services/verification.service';
 import { getMarketplaceProjects } from '../../services/project.service';
+import { formatBudgetRange } from '../../utils';
 
 export default function UniversityDashboard() {
   const { user: authUser } = useAuth();
@@ -356,7 +357,7 @@ export default function UniversityDashboard() {
                   <div className="flex justify-between items-start gap-2">
                     <Badge variant="primary" size="sm">{proj.duration}</Badge>
                     <span className="text-xs font-bold text-blue-600">
-                      ₹{proj.minBudget?.toLocaleString('en-IN')} – ₹{proj.maxBudget?.toLocaleString('en-IN')}
+                      {formatBudgetRange(proj.minBudget, proj.maxBudget)}
                     </span>
                   </div>
                   <h4 className="font-bold text-slate-800 text-sm line-clamp-1 hover:text-blue-600">

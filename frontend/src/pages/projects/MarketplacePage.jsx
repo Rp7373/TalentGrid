@@ -139,8 +139,11 @@ export default function MarketplacePage() {
   };
 
   const handleApplyClick = (project) => {
+    const targetId = project?._id || project?.id;
+    if (!targetId) return;
+
     if (!user) {
-      navigate('/login', { state: { from: `/projects/${project._id}/apply` } });
+      navigate('/login', { state: { from: `/projects/${targetId}/apply` } });
       return;
     }
     if (user.role !== 'student') {
@@ -150,7 +153,7 @@ export default function MarketplacePage() {
       });
       return;
     }
-    navigate(`/projects/${project._id}/apply`);
+    navigate(`/projects/${targetId}/apply`);
   };
 
   const categoryOptions = [

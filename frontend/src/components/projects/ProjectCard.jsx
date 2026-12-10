@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Card from '../common/Card';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
+import { formatCurrency, formatBudgetRange } from '../../utils';
 
 export default function ProjectCard({
   project,
@@ -36,13 +37,12 @@ export default function ProjectCard({
   const applicants = project?.applicantsCount ?? project?.applicants ?? 0;
 
   const formatBudget = () => {
-    if (project?.minBudget !== undefined && project?.maxBudget !== undefined) {
-      if (project.minBudget === project.maxBudget) {
-        return `₹${project.minBudget.toLocaleString('en-IN')}`;
-      }
-      return `₹${project.minBudget.toLocaleString('en-IN')} – ₹${project.maxBudget.toLocaleString('en-IN')}`;
+    if (project?.minBudget !== undefined || project?.maxBudget !== undefined) {
+      return formatBudgetRange(project?.minBudget, project?.maxBudget);
     }
-    return project?.budget || '₹15,000';
+    return project?.budget
+      ? (typeof project.budget === 'number' ? formatCurrency(project.budget) : project.budget)
+      : '₹15,000';
   };
 
   const formattedDeadline = applicationDeadline

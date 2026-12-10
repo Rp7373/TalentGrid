@@ -1,6 +1,7 @@
 import Card from '../common/Card';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
+import { formatCurrency } from '../../utils';
 
 export default function ApplicationCard({
   application,
@@ -14,7 +15,7 @@ export default function ApplicationCard({
     verified = false,
     institution = 'University',
     project = 'Project Title',
-    proposed = '₹20,000',
+    proposed = 20000,
     appliedAt = 'Recently',
     rating = '5.0 ★',
     status = 'pending',
@@ -50,7 +51,7 @@ export default function ApplicationCard({
           <p className="font-semibold text-slate-800 truncate">{project}</p>
           <div className="flex justify-between items-center pt-1">
             <span className="text-slate-500">
-              Bid: <strong className="text-blue-600 font-mono">{proposed}</strong>
+              Bid: <strong className="text-blue-600 font-mono">{typeof proposed === 'number' ? formatCurrency(proposed) : proposed}</strong>
             </span>
             <span className="text-amber-600 font-semibold">{rating}</span>
           </div>

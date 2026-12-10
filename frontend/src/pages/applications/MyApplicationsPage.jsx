@@ -8,6 +8,7 @@ import Modal from '../../components/common/Modal';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import EmptyState from '../../components/common/EmptyState';
+import { formatCurrency } from '../../utils';
 
 export default function MyApplicationsPage() {
   const location = useLocation();
@@ -227,7 +228,7 @@ export default function MyApplicationsPage() {
                       <div>
                         <span className="text-slate-400">Your Bid: </span>
                         <span className="font-mono font-semibold text-blue-600">
-                          ₹{Number(app.proposedBudget).toLocaleString('en-IN')}
+                          {formatCurrency(app.proposedBudget)}
                         </span>
                       </div>
                       <div>

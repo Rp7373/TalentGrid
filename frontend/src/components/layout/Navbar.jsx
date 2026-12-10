@@ -4,7 +4,7 @@ import Button from '../common/Button';
 import NotificationBell from '../common/NotificationBell';
 import useAuth from '../../hooks/useAuth';
 
-export default function Navbar({ onOpenHealthModal }) {
+export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
@@ -24,7 +24,6 @@ export default function Navbar({ onOpenHealthModal }) {
     { label: 'How It Works', to: '/#how-it-works' },
     { label: 'For Businesses', to: '/#businesses' },
     { label: 'For Universities', to: '/#universities' },
-    { label: 'About', to: '/about' },
   ];
 
   const roleDashboard = user ? `/${user.role}/dashboard` : '/student/dashboard';
@@ -72,20 +71,8 @@ export default function Navbar({ onOpenHealthModal }) {
             })}
           </nav>
 
-          {/* Desktop Auth CTAs & Status Pill */}
+          {/* Desktop Auth CTAs */}
           <div className="hidden md:flex items-center gap-3">
-            {onOpenHealthModal && (
-              <button
-                type="button"
-                onClick={onOpenHealthModal}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors"
-                title="System Connectivity Check"
-              >
-                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span>API Status</span>
-              </button>
-            )}
-
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2">
                 <NotificationBell />
@@ -106,7 +93,7 @@ export default function Navbar({ onOpenHealthModal }) {
                   </Button>
                 </Link>
 
-                <Link to="/register/student">
+                <Link to="/register">
                   <Button variant="primary" size="sm">
                     Get Started
                   </Button>
@@ -117,16 +104,6 @@ export default function Navbar({ onOpenHealthModal }) {
 
           {/* Mobile Menu Hamburger */}
           <div className="flex md:hidden items-center gap-2">
-            {onOpenHealthModal && (
-              <button
-                type="button"
-                onClick={onOpenHealthModal}
-                className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100"
-                aria-label="API Status"
-              >
-                <span className="w-2 h-2 rounded-full bg-green-500 block" />
-              </button>
-            )}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -196,6 +173,15 @@ export default function Navbar({ onOpenHealthModal }) {
                 >
                   <Button variant="outline" size="md" className="w-full">
                     Log In
+                  </Button>
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block w-full"
+                >
+                  <Button variant="primary" size="md" className="w-full">
+                    Get Started
                   </Button>
                 </Link>
                 <div className="grid grid-cols-3 gap-1.5 pt-1">

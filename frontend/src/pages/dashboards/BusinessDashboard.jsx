@@ -10,6 +10,7 @@ import { getBusinessProfile } from '../../services/profile.service';
 import { getMyProjects } from '../../services/project.service';
 import { getBusinessApplications } from '../../services/application.service';
 import { getEngagements } from '../../services/engagement.service';
+import { formatCurrency, formatBudgetRange } from '../../utils';
 
 export default function BusinessDashboard() {
   const { user: authUser } = useAuth();
@@ -265,7 +266,7 @@ export default function BusinessDashboard() {
                           </Link>
                         </td>
                         <td className="px-4 py-3 font-mono font-medium text-slate-800 whitespace-nowrap">
-                          ₹{proj.minBudget?.toLocaleString('en-IN')} – ₹{proj.maxBudget?.toLocaleString('en-IN')}
+                          {formatBudgetRange(proj.minBudget, proj.maxBudget)}
                         </td>
                         <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
                           {new Date(proj.applicationDeadline).toLocaleDateString()}
@@ -349,7 +350,7 @@ export default function BusinessDashboard() {
                       <p className="font-semibold text-slate-800 truncate">{project.title || 'Project'}</p>
                       <div className="flex justify-between items-center pt-1">
                         <span className="text-slate-500">
-                          Proposed Bid: <strong className="text-blue-600 font-mono">₹{Number(app.proposedBudget).toLocaleString('en-IN')}</strong>
+                          Proposed Bid: <strong className="text-blue-600 font-mono">{formatCurrency(app.proposedBudget)}</strong>
                         </span>
                         <span className="text-slate-500">Duration: <strong>{app.estimatedDuration}</strong></span>
                       </div>

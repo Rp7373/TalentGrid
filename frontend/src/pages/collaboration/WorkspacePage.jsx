@@ -14,6 +14,7 @@ import Button from '../../components/common/Button';
 import EmptyState from '../../components/common/EmptyState';
 import useAuth from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
+import { formatCurrency } from '../../utils';
 import {
   getEngagementById,
   updateEngagementStatus,
@@ -574,7 +575,7 @@ export default function WorkspacePage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Agreed Budget:</span>
-                  <strong className="text-slate-800">${Number(engagement.agreedBudget || 0).toLocaleString()}</strong>
+                  <strong className="text-slate-800">{formatCurrency(engagement.agreedBudget || 0)}</strong>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Milestones Configured:</span>

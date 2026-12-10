@@ -11,6 +11,7 @@ import { getStudentProfile } from '../../services/profile.service';
 import { getRecommendedProjects, getMarketplaceProjects } from '../../services/project.service';
 import { getMyApplications } from '../../services/application.service';
 import { getEngagements } from '../../services/engagement.service';
+import { formatCurrency } from '../../utils';
 
 export default function StudentDashboard() {
   const navigate = useNavigate();
@@ -41,8 +42,8 @@ export default function StudentDashboard() {
 
         setProfileData(profData.user);
         setCompletion(profData.completion);
-        if (recData.data) setRecommendedProjects(recData.data);
-        if (recentData.data) setRecentProjects(recentData.data);
+        if (recData.data || recData.projects) setRecommendedProjects(recData.data || recData.projects);
+        if (recentData.projects || recentData.data) setRecentProjects(recentData.projects || recentData.data);
         if (myAppsData.counts) setAppCounts(myAppsData.counts);
         if (myAppsData.data) setMyApplications(myAppsData.data);
         const engList = Array.isArray(engData.data) ? engData.data : (engData.data?.engagements || []);
@@ -55,7 +56,10 @@ export default function StudentDashboard() {
   }, []);
 
   const handleApplyClick = (project) => {
-    navigate(`/projects/${project._id || project.id}/apply`);
+    const pId = project?._id || project?.id;
+    if (pId) {
+      navigate(`/projects/${pId}/apply`);
+    }
   };
 
   const statusBadges = {
@@ -313,7 +317,7 @@ export default function StudentDashboard() {
                           {new Date(app.submittedAt).toLocaleDateString()}
                         </td>
                         <td className="px-4 py-3 font-mono font-medium text-blue-600">
-                          ₹{Number(app.proposedBudget).toLocaleString('en-IN')}
+                          {formatCurrency(app.proposedBudget)}
                         </td>
                         <td className="px-4 py-3">{statusBadges[app.status] || app.status}</td>
                         <td className="px-4 py-3 text-right">

@@ -11,6 +11,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import EmptyState from '../../components/common/EmptyState';
 import useToast from '../../hooks/useToast';
+import { formatBudgetRange } from '../../utils';
 import {
   getMyProjects,
   publishProject,
@@ -287,8 +288,7 @@ export default function MyProjectsPage() {
                       </td>
 
                       <td className="px-4 py-3.5 font-bold text-blue-600 whitespace-nowrap">
-                        ₹{proj.minBudget?.toLocaleString('en-IN')} – ₹
-                        {proj.maxBudget?.toLocaleString('en-IN')}
+                        {formatBudgetRange(proj.minBudget, proj.maxBudget)}
                       </td>
 
                       <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">

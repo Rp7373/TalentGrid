@@ -1,38 +1,13 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import Card from '../components/common/Card';
-import Modal from '../components/common/Modal';
 import ProjectCard from '../components/projects/ProjectCard';
-import { checkHealth } from '../services/api';
 
 export default function LandingPage() {
-  const [healthModalOpen, setHealthModalOpen] = useState(false);
-  const [healthStatus, setHealthStatus] = useState('idle'); // 'idle' | 'checking' | 'success' | 'failed'
-  const [healthData, setHealthData] = useState(null);
-  const [healthError, setHealthError] = useState('');
-
-  const runHealthCheck = async () => {
-    setHealthStatus('checking');
-    setHealthError('');
-    try {
-      const data = await checkHealth();
-      setHealthData(data);
-      setHealthStatus('success');
-    } catch (err) {
-      setHealthError(err.message || 'Failed to reach API backend');
-      setHealthStatus('failed');
-    }
-  };
-
-  useEffect(() => {
-    if (healthModalOpen && healthStatus === 'idle') {
-      runHealthCheck();
-    }
-  }, [healthModalOpen, healthStatus]);
+  const navigate = useNavigate();
 
   const sampleFeaturedProjects = [
     {
@@ -70,7 +45,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800">
       {/* 1. Navbar */}
-      <Navbar onOpenHealthModal={() => setHealthModalOpen(true)} />
+      <Navbar />
 
       {/* 2. Hero Section */}
       <section className="bg-white border-b border-slate-200 py-16 sm:py-20 lg:py-24">
@@ -106,14 +81,6 @@ export default function LandingPage() {
                     Hire Talent
                   </Button>
                 </Link>
-
-                <button
-                  type="button"
-                  onClick={() => setHealthModalOpen(true)}
-                  className="text-xs font-medium text-slate-500 hover:text-blue-600 underline ml-2 transition-colors"
-                >
-                  Inspect API Health
-                </button>
               </div>
 
               {/* Quick Trust Highlights */}
@@ -317,7 +284,7 @@ export default function LandingPage() {
                   key={proj.id}
                   project={proj}
                   onApply={() => {
-                    setHealthModalOpen(true);
+                    navigate('/projects');
                   }}
                 />
               ))}
@@ -532,13 +499,23 @@ export default function LandingPage() {
             Get started today. Whether you are looking for real projects or hiring capable talent, TalentGrid provides the verified platform you need.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-            <Link to="/register/student">
-              <Button variant="secondary" size="lg" className="bg-white text-blue-700 hover:bg-slate-100 focus:ring-white">
-                Join as Student
+            <Link to="/register">
+              <Button
+                variant="outline"
+                size="lg"
+                className="bg-white !text-[#1E40AF] text-[#1E40AF] border-white hover:bg-slate-100 hover:!text-[#1E40AF] focus:ring-white shadow-sm font-semibold"
+                style={{ color: '#1E40AF', backgroundColor: '#FFFFFF' }}
+              >
+                Get Started
               </Button>
             </Link>
             <Link to="/register/business">
-              <Button variant="outline" size="lg" className="border-white text-white hover:bg-blue-700">
+              <Button
+                variant="outline"
+                size="lg"
+                className="bg-white !text-[#1E40AF] text-[#1E40AF] border-white hover:bg-slate-100 hover:!text-[#1E40AF] focus:ring-white shadow-sm font-semibold"
+                style={{ color: '#1E40AF', backgroundColor: '#FFFFFF' }}
+              >
                 Register as Business
               </Button>
             </Link>
@@ -548,85 +525,6 @@ export default function LandingPage() {
 
       {/* 10. Footer */}
       <Footer />
-
-      {/* Diagnostic API Status Modal */}
-      <Modal
-        isOpen={healthModalOpen}
-        onClose={() => setHealthModalOpen(false)}
-        title="TalentGrid API System Status"
-        description="Frontend connectivity probe querying GET /api/health with the native Fetch API."
-        footer={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={runHealthCheck}
-              disabled={healthStatus === 'checking'}
-            >
-              Test Again
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setHealthModalOpen(false)}
-            >
-              Close
-            </Button>
-          </div>
-        }
-      >
-        <div className="space-y-4">
-          {healthStatus === 'checking' && (
-            <div className="p-3 rounded-md bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-2 text-xs">
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-              <span>Contacting backend server at {import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'}/health...</span>
-            </div>
-          )}
-
-          {healthStatus === 'success' && healthData && (
-            <div className="space-y-2">
-              <div className="p-3 bg-green-50 border border-green-200 rounded-md text-green-800 text-xs font-semibold">
-                ✓ Connected: Express REST API responded with status 200 OK
-              </div>
-              <div className="p-3 bg-slate-900 rounded-md font-mono text-xs text-slate-300 space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Status:</span>
-                  <span className="text-green-400 font-bold">{healthData.status}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Message:</span>
-                  <span>{healthData.message}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Environment:</span>
-                  <span>{healthData.environment}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Database Driver:</span>
-                  <span className="text-amber-400">{healthData.database}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Timestamp:</span>
-                  <span className="text-slate-400">{healthData.timestamp}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {healthStatus === 'failed' && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-md text-red-800 space-y-1 text-xs">
-              <p className="font-bold">Connection Failed:</p>
-              <p className="font-mono text-[11px] text-red-700">{healthError}</p>
-              <p className="text-slate-600 pt-1">
-                To test live connectivity, ensure the Express backend is running on port 5000:
-                <code className="block mt-1 p-1 bg-slate-100 rounded text-slate-800 font-mono">
-                  npm --prefix backend run dev
-                </code>
-              </p>
-            </div>
-          )}
-        </div>
-      </Modal>
     </div>
   );
 }

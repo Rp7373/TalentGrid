@@ -245,8 +245,8 @@ export default function LoginPage() {
 
           <p className="text-center text-xs text-slate-500">
             Don&apos;t have an account yet?{' '}
-            <Link to="/register/student" className="font-semibold text-blue-600 hover:underline">
-              Create student account
+            <Link to="/register" className="font-semibold text-blue-600 hover:underline">
+              Create an account
             </Link>
           </p>
         </div>

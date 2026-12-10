@@ -11,6 +11,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import useAuth from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
+import { formatBudgetRange } from '../../utils';
 import {
   getProjectById,
   publishProject,
@@ -150,10 +151,7 @@ export default function ProjectDetailsPage() {
 
   const formattedBudget = () => {
     if (!project) return '';
-    if (project.minBudget === project.maxBudget) {
-      return `₹${project.minBudget.toLocaleString('en-IN')}`;
-    }
-    return `₹${project.minBudget.toLocaleString('en-IN')} – ₹${project.maxBudget.toLocaleString('en-IN')}`;
+    return formatBudgetRange(project.minBudget, project.maxBudget);
   };
 
   const content = (

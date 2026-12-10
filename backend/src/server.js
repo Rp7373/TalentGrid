@@ -13,23 +13,21 @@ const NODE_ENV = process.env.NODE_ENV || 'development';
 const startServer = () => {
   // Start HTTP server immediately so health checks and requests are handled without waiting
   const server = app.listen(PORT, () => {
-    console.log('=====================================================');
-    console.log(`🚀 TalentGrid Server running in [${NODE_ENV}] mode`);
-    console.log(`📡 URL: http://localhost:${PORT}`);
-    console.log(`🩺 Health check: http://localhost:${PORT}/api/health`);
-    console.log('=====================================================');
+    console.log(` TalentGrid Server running in [${NODE_ENV}] mode`);
+    console.log(` URL: http://localhost:${PORT}`);
+    console.log(` Health check: http://localhost:${PORT}/api/health`);
   });
 
   // Initiate MongoDB connection asynchronously (non-blocking)
   connectDB().catch((err) => {
-    console.error(`❌ [MongoDB] Connection error: ${err.message}`);
+    console.error(` [MongoDB] Connection error: ${err.message}`);
   });
 
   // Graceful shutdown handling
   const handleShutdown = (signal) => {
-    console.log(`\n🛑 Received ${signal}. Shutting down gracefully...`);
+    console.log(`Received ${signal}. Shutting down gracefully...`);
     server.close(() => {
-      console.log('💤 HTTP server closed.');
+      console.log('HTTP server closed.');
       process.exit(0);
     });
   };
@@ -39,12 +37,12 @@ const startServer = () => {
 
   // Handle unhandled promise rejections
   process.on('unhandledRejection', (reason, promise) => {
-    console.error('⚠️ Unhandled Rejection at:', promise, 'reason:', reason);
+    console.error('Unhandled Rejection at:', promise, 'reason:', reason);
   });
 
   // Handle uncaught exceptions
   process.on('uncaughtException', (err) => {
-    console.error('💥 Uncaught Exception:', err);
+    console.error('Uncaught Exception:', err);
   });
 };
 

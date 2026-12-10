@@ -9,6 +9,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ProjectModerationModal from '../../components/admin/ProjectModerationModal';
 import useToast from '../../hooks/useToast';
+import { formatBudgetRange } from '../../utils';
 import {
   getAdminProjects,
   approveProject,
@@ -294,7 +295,7 @@ export default function AdminProjectsPage() {
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap text-slate-600">{p.category}</td>
                       <td className="py-3 px-4 whitespace-nowrap font-medium text-slate-800">
-                        ₹{p.minBudget?.toLocaleString()} – ₹{p.maxBudget?.toLocaleString()}
+                        {formatBudgetRange(p.minBudget, p.maxBudget)}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <Badge variant={getModerationBadgeVariant(p.moderationStatus)} size="sm">

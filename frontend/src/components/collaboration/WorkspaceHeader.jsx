@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
 import Modal from '../common/Modal';
+import { formatCurrency } from '../../utils';
 
 export default function WorkspaceHeader({
   engagement,
@@ -127,7 +128,7 @@ export default function WorkspaceHeader({
             Agreed Compensation
           </div>
           <div className="text-sm font-bold text-slate-800">
-            ${Number(engagement.agreedBudget || 0).toLocaleString()}
+            {formatCurrency(engagement.agreedBudget || 0)}
           </div>
           <div className="text-xs text-slate-500">
             Paid upon verified deliverable completion

@@ -15,6 +15,7 @@ import Textarea from '../../components/common/Textarea';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import EmptyState from '../../components/common/EmptyState';
+import { formatCurrency } from '../../utils';
 
 export default function BusinessApplicationsPage() {
   const [applications, setApplications] = useState([]);
@@ -318,7 +319,7 @@ export default function BusinessApplicationsPage() {
                       <div>
                         <span className="text-slate-400">Proposed Bid: </span>
                         <span className="font-mono font-bold text-blue-600">
-                          ₹{Number(app.proposedBudget).toLocaleString('en-IN')}
+                          {formatCurrency(app.proposedBudget)}
                         </span>
                       </div>
                       <div>

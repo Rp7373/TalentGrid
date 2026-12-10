@@ -288,6 +288,7 @@ const getMarketplaceProjects = async (req, res, next) => {
       totalPages,
       currentPage: pageNum,
       projects,
+      data: projects,
     });
   } catch (error) {
     next(error);
@@ -436,21 +437,34 @@ const getProjectById = async (req, res, next) => {
       });
     }
 
-    // Access control: If project is not 'Open' or has not been approved by moderation, only owner and admin can view it
+    // Access control: If project is in Draft or has not been approved by moderation, only owner and admin can view it
     const isRestrictedByModeration =
       project.moderationStatus === 'Pending Review' ||
       project.moderationStatus === 'Rejected' ||
       project.moderationStatus === 'Removed';
 
-    if (project.status !== 'Open' || isRestrictedByModeration) {
+    const isDraft = project.status === 'Draft';
+
+    if (isDraft || isRestrictedByModeration) {
       const isOwner =
         req.user && project.owner && req.user._id.toString() === project.owner._id.toString();
       const isAdmin = req.user && req.user.role === 'admin';
 
       if (!isOwner && !isAdmin) {
+        let reason = 'This project is currently not open or publicly discoverable.';
+        if (project.moderationStatus === 'Removed') {
+          reason = 'This project has been removed by platform moderation.';
+        } else if (project.moderationStatus === 'Rejected') {
+          reason = 'This project was rejected by platform moderation.';
+        } else if (project.moderationStatus === 'Pending Review') {
+          reason = 'This project is currently pending administrative review.';
+        } else if (isDraft) {
+          reason = 'This project is currently an unpublished draft.';
+        }
+
         return res.status(403).json({
           success: false,
-          message: 'Access restricted: This project is currently not open or publicly discoverable.',
+          message: `Access restricted: ${reason}`,
         });
       }
     }
@@ -458,6 +472,7 @@ const getProjectById = async (req, res, next) => {
     res.status(200).json({
       success: true,
       project,
+      data: project,
     });
   } catch (error) {
     next(error);

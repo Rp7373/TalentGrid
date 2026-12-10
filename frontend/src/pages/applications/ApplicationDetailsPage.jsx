@@ -16,6 +16,7 @@ import Textarea from '../../components/common/Textarea';
 import Modal from '../../components/common/Modal';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import { formatCurrency } from '../../utils';
 
 export default function ApplicationDetailsPage() {
   const { id } = useParams();
@@ -216,7 +217,7 @@ export default function ApplicationDetailsPage() {
               <div className="text-right">
                 <p className="text-xs text-slate-400">Proposed Compensation</p>
                 <p className="text-lg font-mono font-bold text-blue-600">
-                  ₹{Number(application.proposedBudget).toLocaleString('en-IN')}
+                  {formatCurrency(application.proposedBudget)}
                 </p>
               </div>
             </div>

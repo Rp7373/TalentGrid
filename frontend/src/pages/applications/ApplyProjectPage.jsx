@@ -11,6 +11,7 @@ import FormField from '../../components/common/FormField';
 import Badge from '../../components/common/Badge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import { formatBudgetRange } from '../../utils';
 
 export default function ApplyProjectPage() {
   const { id: projectId } = useParams();
@@ -37,18 +38,23 @@ export default function ApplyProjectPage() {
       setLoading(true);
       setError('');
 
-      const projectRes = await getProjectById(projectId);
-      if (!projectRes?.data) {
-        throw new Error('Project listing not found');
+      if (!projectId) {
+        throw new Error('Project ID is missing from the request URL.');
       }
-      setProject(projectRes.data);
+
+      const projectRes = await getProjectById(projectId);
+      const projectData = projectRes?.project || projectRes?.data;
+      if (!projectData) {
+        throw new Error(projectRes?.message || 'Project listing not found.');
+      }
+      setProject(projectData);
 
       // Pre-fill suggested budget with project minBudget
-      if (projectRes.data.minBudget) {
+      if (projectData.minBudget) {
         setFormData((prev) => ({
           ...prev,
-          proposedBudget: prev.proposedBudget || String(projectRes.data.minBudget),
-          estimatedDuration: prev.estimatedDuration || projectRes.data.duration || '1 - 2 Weeks',
+          proposedBudget: prev.proposedBudget || String(projectData.minBudget),
+          estimatedDuration: prev.estimatedDuration || projectData.duration || '1 - 2 Weeks',
         }));
       }
 
@@ -58,7 +64,7 @@ export default function ApplyProjectPage() {
           const myApps = await getMyApplications();
           const activeApp = myApps?.data?.find(
             (app) =>
-              app.project?._id === projectId &&
+              (app.project?._id === projectId || app.project?.id === projectId) &&
               ['Pending', 'Shortlisted', 'Accepted'].includes(app.status)
           );
           if (activeApp) {
@@ -156,18 +162,24 @@ export default function ApplyProjectPage() {
   if (error && !project) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <ErrorMessage message={error} />
-        <div className="mt-4">
+        <ErrorMessage
+          title="Unable to Load Project"
+          message={error}
+        />
+        <div className="mt-4 flex items-center gap-3">
           <Link to="/projects">
             <Button variant="outline">Back to Marketplace</Button>
+          </Link>
+          <Link to="/student/dashboard">
+            <Button variant="ghost">Return to Dashboard</Button>
           </Link>
         </div>
       </div>
     );
   }
 
-  const isClosed = project?.status !== 'Open';
-  const isExpired = new Date(project?.applicationDeadline) < new Date();
+  const isClosed = project?.status && project.status !== 'Open';
+  const isExpired = project?.applicationDeadline ? new Date(project.applicationDeadline) < new Date() : false;
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -196,7 +208,7 @@ export default function ApplyProjectPage() {
               <div className="flex justify-between">
                 <span className="text-slate-500">Budget Range:</span>
                 <span className="font-semibold text-slate-900 font-mono">
-                  ₹{Number(project.minBudget).toLocaleString('en-IN')} - ₹{Number(project.maxBudget).toLocaleString('en-IN')}
+                  {formatBudgetRange(project.minBudget, project.maxBudget)}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -291,7 +303,7 @@ export default function ApplyProjectPage() {
                     label="Your Proposed Budget (INR ₹)"
                     required
                     error={fieldErrors.proposedBudget}
-                    hint={`Employer budget range: ₹${Number(project.minBudget).toLocaleString('en-IN')} - ₹${Number(project.maxBudget).toLocaleString('en-IN')}`}
+                    hint={`Employer budget range: ${formatBudgetRange(project.minBudget, project.maxBudget)}`}
                   >
                     <Input
                       name="proposedBudget"
@@ -351,7 +363,7 @@ export default function ApplyProjectPage() {
                     <Button type="button" variant="outline">Cancel</Button>
                   </Link>
 
-                  <Button type="submit" variant="primary" loading={submitting}>
+                  <Button type="submit" variant="primary" isLoading={submitting}>
                     {submitting ? 'Submitting Proposal...' : 'Submit Application'}
                   </Button>
                 </div>

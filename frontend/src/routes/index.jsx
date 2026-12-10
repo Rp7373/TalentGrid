@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import LandingPage from '../pages/LandingPage';
 import AboutPage from '../pages/AboutPage';
 import LoginPage from '../pages/auth/LoginPage';
+import RegisterPage from '../pages/auth/RegisterPage';
 import StudentRegisterPage from '../pages/auth/StudentRegisterPage';
 import BusinessRegisterPage from '../pages/auth/BusinessRegisterPage';
 import UniversityRegisterPage from '../pages/auth/UniversityRegisterPage';
@@ -45,6 +46,7 @@ export default function AppRoutes() {
       <Route path="/projects" element={<MarketplacePage />} />
       <Route path="/projects/:id" element={<ProjectDetailsPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
       <Route path="/register/student" element={<StudentRegisterPage />} />
       <Route path="/register/business" element={<BusinessRegisterPage />} />
       <Route path="/register/university" element={<UniversityRegisterPage />} />

@@ -8,6 +8,7 @@ import EmptyState from '../../components/common/EmptyState';
 import useAuth from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
 import { getEngagements } from '../../services/engagement.service';
+import { formatCurrency } from '../../utils';
 
 export default function MyEngagementsPage() {
   const { user } = useAuth();
@@ -197,7 +198,7 @@ export default function MyEngagementsPage() {
                     <div className="text-xs text-slate-500 flex items-center justify-between">
                       <span>Budget:</span>
                       <strong className="text-slate-800 font-semibold">
-                        ${Number(eng.agreedBudget || 0).toLocaleString()}
+                        {formatCurrency(eng.agreedBudget || 0)}
                       </strong>
                     </div>
 

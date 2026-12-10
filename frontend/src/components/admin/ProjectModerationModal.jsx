@@ -3,6 +3,7 @@ import Modal from '../common/Modal';
 import Button from '../common/Button';
 import Textarea from '../common/Textarea';
 import Badge from '../common/Badge';
+import { formatBudgetRange } from '../../utils';
 
 export default function ProjectModerationModal({
   isOpen,
@@ -125,7 +126,7 @@ export default function ProjectModerationModal({
             <div>
               <span className="text-slate-400 block">Budget:</span>
               <span className="font-medium text-slate-700">
-                ₹{project.minBudget?.toLocaleString()} – ₹{project.maxBudget?.toLocaleString()}
+                {formatBudgetRange(project.minBudget, project.maxBudget)}
               </span>
             </div>
             <div>
