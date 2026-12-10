@@ -6,6 +6,7 @@ const {
   Engagement,
   VerificationRequest,
   AuditLog,
+  RefreshToken,
 } = require('../models');
 
 /**
@@ -406,6 +407,18 @@ const suspendUser = async (req, res, next) => {
       targetUser.suspendedBy = req.user._id;
 
       await targetUser.save({ session });
+
+      // Revoke all active refresh tokens for the suspended user atomically
+      await RefreshToken.updateMany(
+        { user: targetUser._id, revokedAt: null },
+        {
+          $set: {
+            revokedAt: new Date(),
+            revokedReason: 'Account suspended by administrator',
+          },
+        },
+        { session }
+      );
 
       // Create immutable audit log entry within the same atomic transaction
       await AuditLog.create(

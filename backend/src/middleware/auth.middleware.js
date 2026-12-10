@@ -1,17 +1,17 @@
-const jwt = require('jsonwebtoken');
 const { User } = require('../models');
+const { ACCESS_COOKIE_NAME, verifyAccessToken } = require('../utils/jwt');
 
 /**
  * Authentication middleware.
- * Verifies JWT token from HttpOnly cookie or Authorization Bearer header.
+ * Verifies access JWT from HttpOnly cookie ('token') or Authorization Bearer header.
  * Attaches the authenticated User instance to `req.user`.
  */
 const authenticate = async (req, res, next) => {
   let token = null;
 
   // 1. Check HttpOnly cookie first (primary secure method)
-  if (req.cookies && req.cookies.token) {
-    token = req.cookies.token;
+  if (req.cookies && req.cookies[ACCESS_COOKIE_NAME]) {
+    token = req.cookies[ACCESS_COOKIE_NAME];
   }
   // 2. Check Authorization Bearer header as standard REST fallback
   else if (
@@ -29,8 +29,7 @@ const authenticate = async (req, res, next) => {
   }
 
   try {
-    const secret = process.env.JWT_SECRET || 'talentgrid_dev_jwt_secret_key_change_in_production';
-    const decoded = jwt.verify(token, secret);
+    const decoded = verifyAccessToken(token);
 
     const user = await User.findById(decoded.id);
 

@@ -22,6 +22,10 @@ const adminRoutes = require('./routes/admin.routes');
 const cookieParser = require('./middleware/cookieParser');
 const errorHandler = require('./middleware/errorHandler');
 const notFoundHandler = require('./middleware/notFoundHandler');
+const { validateJwtConfig } = require('./utils/jwt');
+
+// Fail fast in production if required JWT secrets are missing
+validateJwtConfig();
 
 const app = express();
 

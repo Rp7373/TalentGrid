@@ -980,3 +980,32 @@ const auditLogSchema = new mongoose.Schema(
    - Accelerates security incident investigations when auditing specific operational events (e.g. `USER_SUSPENDED` or `UNIVERSITY_AUTHORIZATION_REVOKED`).
 3. **Target Entity Compound Index: `{ targetType: 1, targetId: 1, createdAt: -1 }`:**
    - Enables instant lookup of the complete administrative audit trail for a specific user profile or project listing modal.
+
+---
+
+## 11. RefreshToken Collection (`refreshtokens`)
+
+The `RefreshToken` model stores hashed, revocable 7-day refresh tokens bound to session families for rotation and reuse detection. Plaintext refresh tokens are never persisted.
+
+### Schema Definition
+```javascript
+const refreshTokenSchema = new mongoose.Schema(
+  {
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    tokenHash: { type: String, required: true, unique: true }, // SHA-256 hex digest
+    familyId: { type: String, required: true, index: true },
+    expiresAt: { type: Date, required: true },
+    revokedAt: { type: Date, default: null, index: true },
+    revokedReason: { type: String, trim: true, default: '' },
+    replacedByTokenHash: { type: String, default: null },
+    ipAddress: { type: String, trim: true, default: '' },
+    userAgent: { type: String, trim: true, default: '' },
+  },
+  { timestamps: true }
+);
+```
+
+### Indexing Strategy
+1. **TTL Expiration Index (`{ expiresAt: 1 }, { expireAfterSeconds: 0 }`):** Automatically deletes expired token documents in MongoDB.
+2. **Active User Sessions Index (`{ user: 1, revokedAt: 1 }`):** Accelerates user-wide session revocation when an account is suspended.
+3. **Token Family Index (`{ familyId: 1, revokedAt: 1 }`):** Accelerates full-family revocation upon refresh-token reuse detection.

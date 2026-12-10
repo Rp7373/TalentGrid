@@ -9,7 +9,7 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 
 const { connectDB } = require('../src/config/db');
 const app = require('../src/app');
-const { User } = require('../src/models');
+const { User, RefreshToken } = require('../src/models');
 const { generateToken } = require('../src/utils/jwt');
 
 let server;
@@ -236,7 +236,7 @@ async function runAuthTestSuite() {
     assert(resTampered.status === 401, 'Tampered token returns HTTP 401 Unauthorized');
 
     // 19. Expired token rejected
-    const secret = process.env.JWT_SECRET || 'talentgrid_dev_jwt_secret_key_change_in_production';
+    const secret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || 'talentgrid_dev_jwt_secret_key_change_in_production';
     const expiredToken = jwt.sign(
       { id: resLogin.body.user._id, email: studentPayload.email, role: 'student' },
       secret,
@@ -336,7 +336,12 @@ async function runAuthTestSuite() {
     const persistedUser = await User.findOne({ email: studentPayload.email.toLowerCase() });
     assert(persistedUser && persistedUser.name === 'Aarav Hacked', 'User record persists across database reconnection');
 
-    // Cleanup test accounts
+    // Cleanup test accounts and their refresh tokens
+    const testUsers = await User.find({ email: { $regex: testPrefix } }).select('_id');
+    const testUserIds = testUsers.map((u) => u._id);
+    if (testUserIds.length > 0) {
+      await RefreshToken.deleteMany({ user: { $in: testUserIds } });
+    }
     await User.deleteMany({ email: { $regex: testPrefix } });
     console.log('\nCleaned up test fixtures successfully.');
 

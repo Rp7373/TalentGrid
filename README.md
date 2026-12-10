@@ -178,8 +178,13 @@ Edit `backend/.env` with your values:
 PORT=5000
 NODE_ENV=development
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/talentgrid
-JWT_SECRET=your_super_secret_jwt_key_here
-JWT_EXPIRES_IN=7d
+JWT_ACCESS_SECRET=your_super_secret_access_jwt_key_here
+JWT_REFRESH_SECRET=your_distinct_super_secret_refresh_jwt_key_here
+JWT_ACCESS_EXPIRES_IN=15m
+JWT_REFRESH_EXPIRES_IN=7d
+COOKIE_SAMESITE=lax
+# Backward compatibility fallback if JWT_ACCESS_SECRET is not set:
+JWT_SECRET=your_super_secret_access_jwt_key_here
 CLIENT_URL=http://localhost:5173
 
 # Admin Provisioning (used by npm run seed:admin)
@@ -214,8 +219,9 @@ TalentGrid implements role-based access control (RBAC) with secure session handl
 4. **Platform Administrator (`admin`):** Access to platform oversight, compliance, user moderation, and Admin Dashboard (`/admin/dashboard`).
 
 ### Key Security Measures
-- **HttpOnly Cookies:** JWT tokens are issued in HttpOnly, SameSite cookies to protect against Cross-Site Scripting (XSS) attacks.
-- **Bcrypt Hashing:** Passwords hashed using bcrypt with 10 salt rounds before database persistence.
+- **Dual-Token HttpOnly Cookie Architecture:** Short-lived access JWTs (`15m`, `token` cookie on path `/`) paired with long-lived rotating refresh JWTs (`7d`, `refreshToken` cookie on path `/api/auth`), both issued as `HttpOnly`, `SameSite` cookies (`SameSite=None; Secure` supported for cross-site Vercel/Render deployments).
+- **Hashed Refresh Token Rotation & Reuse Detection:** Refresh tokens are stored in MongoDB (`RefreshToken`) strictly as SHA-256 hashes bound to a `familyId`. Rotating a refresh token revokes the prior record atomically; replaying any revoked refresh token invalidates the entire token family.
+- **Bcrypt Hashing:** Passwords hashed using `bcryptjs` with 10 salt rounds before database persistence.
 - **Backend Authority:** Roles are strictly verified on the server via `authorizeRoles(...)` middleware; client-supplied role values are ignored during authorization.
 - **Protected Client Routes:** Frontend `ProtectedRoute` component guards all dashboard paths, redirecting unauthenticated users to `/login` and redirecting unauthorized roles to their authorized home dashboard.
 - **Restricted Admin Provisioning:** Admin accounts cannot be created via public registration endpoints. Admin provisioning is executed securely via a dedicated CLI script.
@@ -232,12 +238,13 @@ All endpoints are prefixed with `/api/auth`:
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `POST` | `/api/auth/register/student` | Public | Register student with university, department, graduation year, skills |
-| `POST` | `/api/auth/register/business` | Public | Register business with company name, industry, website, size |
-| `POST` | `/api/auth/register/university` | Public | Register university with institution code, type, contact person |
-| `POST` | `/api/auth/login` | Public | Authenticate user, verify bcrypt hash, set HttpOnly JWT cookie |
+| `POST` | `/api/auth/register/student` | Public | Register student with university, registration number, credentials |
+| `POST` | `/api/auth/register/business` | Public | Register business with company name, contact person, website |
+| `POST` | `/api/auth/register/university` | Public | Register university with institution name, department, faculty verifier |
+| `POST` | `/api/auth/login` | Public | Authenticate user, verify bcrypt hash, issue 15m access + 7d refresh HttpOnly cookies |
+| `POST` | `/api/auth/refresh` | Public | Validate refresh cookie, rotate refresh token, detect token reuse, issue fresh tokens |
 | `GET` | `/api/auth/me` | Authenticated | Retrieve current session profile from JWT cookie or Bearer token |
-| `POST` | `/api/auth/logout` | Authenticated | Invalidate session by clearing HttpOnly authentication cookie |
+| `POST` | `/api/auth/logout` | Public / Protected | Revoke active refresh token in MongoDB and clear both authentication cookies |
 
 ---
 
