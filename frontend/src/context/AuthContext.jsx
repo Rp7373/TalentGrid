@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { AuthContext } from './auth-context-instance';
 import authService from '../services/auth.service';
+import { subscribeToAuthFailure } from '../services/httpClient';
 
 export { AuthContext };
 
@@ -8,26 +9,45 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const sessionGenerationRef = useRef(0);
 
   /**
    * Verify session on initial app load using HttpOnly cookies.
+   * If the access token is expired while a valid refresh token cookie exists,
+   * apiFetch transparently refreshes and retries /auth/me before returning.
    */
   const checkAuth = useCallback(async () => {
+    const requestGeneration = sessionGenerationRef.current;
     setIsLoading(true);
     setError(null);
     try {
       const data = await authService.getMe();
+      if (sessionGenerationRef.current !== requestGeneration) {
+        return;
+      }
       if (data && data.user) {
         setUser(data.user);
       } else {
-        setUser(null);
+        setUser((prevUser) => (prevUser === null ? prevUser : null));
       }
     } catch {
-      // If 401 or unauthenticated, user is simply not logged in
-      setUser(null);
+      if (sessionGenerationRef.current !== requestGeneration) {
+        return;
+      }
+      // Refresh failed or no active session; clear authenticated user state
+      setUser((prevUser) => (prevUser === null ? prevUser : null));
     } finally {
-      setIsLoading(false);
+      if (sessionGenerationRef.current === requestGeneration) {
+        setIsLoading(false);
+      }
     }
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToAuthFailure(() => {
+      setUser((prevUser) => (prevUser === null ? prevUser : null));
+    });
+    return unsubscribe;
   }, []);
 
   useEffect(() => {
@@ -42,6 +62,7 @@ export function AuthProvider({ children }) {
     setError(null);
     try {
       const data = await authService.login(credentials);
+      sessionGenerationRef.current += 1;
       setUser(data.user);
       return data.user;
     } catch (err) {
@@ -107,12 +128,13 @@ export function AuthProvider({ children }) {
    * Sign out and clear session.
    */
   const logout = async () => {
+    sessionGenerationRef.current += 1;
     try {
       await authService.logout();
     } catch {
       // Even if network fails, reset client-side state
     } finally {
-      setUser(null);
+      setUser((prevUser) => (prevUser === null ? prevUser : null));
     }
   };
 

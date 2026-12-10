@@ -1,18 +1,6 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
-const ADMIN_URL = `${API_BASE_URL}/admin`;
+import { apiFetch } from './httpClient';
 
-const handleResponse = async (response) => {
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const error = new Error(data.message || `Request failed with status ${response.status}`);
-    error.status = response.status;
-    error.errors = data.errors || [];
-    throw error;
-  }
-
-  return data;
-};
+const ADMIN_PATH = '/admin';
 
 const buildQueryString = (params = {}) => {
   const searchParams = new URLSearchParams();
@@ -29,24 +17,18 @@ const buildQueryString = (params = {}) => {
  * Get aggregated platform metrics.
  */
 export const getAdminStats = async () => {
-  const response = await fetch(`${ADMIN_URL}/dashboard/stats`, {
+  return apiFetch(`${ADMIN_PATH}/dashboard/stats`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Get recent platform activity.
  */
 export const getAdminRecentActivity = async () => {
-  const response = await fetch(`${ADMIN_URL}/dashboard/recent-activity`, {
+  return apiFetch(`${ADMIN_PATH}/dashboard/recent-activity`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
@@ -54,50 +36,38 @@ export const getAdminRecentActivity = async () => {
  */
 export const getAdminUsers = async (filters = {}) => {
   const query = buildQueryString(filters);
-  const response = await fetch(`${ADMIN_URL}/users${query}`, {
+  return apiFetch(`${ADMIN_PATH}/users${query}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Get detailed profile and statistics for a specific user.
  */
 export const getAdminUserById = async (id) => {
-  const response = await fetch(`${ADMIN_URL}/users/${id}`, {
+  return apiFetch(`${ADMIN_PATH}/users/${id}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Suspend user account with mandatory reason.
  */
 export const suspendUser = async (id, reason) => {
-  const response = await fetch(`${ADMIN_URL}/users/${id}/suspend`, {
+  return apiFetch(`${ADMIN_PATH}/users/${id}/suspend`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify({ reason }),
   });
-  return handleResponse(response);
 };
 
 /**
  * Reactivate suspended user account.
  */
 export const reactivateUser = async (id, reason = '') => {
-  const response = await fetch(`${ADMIN_URL}/users/${id}/reactivate`, {
+  return apiFetch(`${ADMIN_PATH}/users/${id}/reactivate`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify({ reason }),
   });
-  return handleResponse(response);
 };
 
 /**
@@ -105,76 +75,58 @@ export const reactivateUser = async (id, reason = '') => {
  */
 export const getAdminProjects = async (filters = {}) => {
   const query = buildQueryString(filters);
-  const response = await fetch(`${ADMIN_URL}/projects${query}`, {
+  return apiFetch(`${ADMIN_PATH}/projects${query}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Get detailed project information and moderation audit history.
  */
 export const getAdminProjectById = async (id) => {
-  const response = await fetch(`${ADMIN_URL}/projects/${id}`, {
+  return apiFetch(`${ADMIN_PATH}/projects/${id}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Approve project listing.
  */
 export const approveProject = async (id, reason = '') => {
-  const response = await fetch(`${ADMIN_URL}/projects/${id}/approve`, {
+  return apiFetch(`${ADMIN_PATH}/projects/${id}/approve`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify({ reason }),
   });
-  return handleResponse(response);
 };
 
 /**
  * Reject project listing with mandatory reason.
  */
 export const rejectProject = async (id, reason) => {
-  const response = await fetch(`${ADMIN_URL}/projects/${id}/reject`, {
+  return apiFetch(`${ADMIN_PATH}/projects/${id}/reject`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify({ reason }),
   });
-  return handleResponse(response);
 };
 
 /**
  * Remove project listing with mandatory reason.
  */
 export const removeProject = async (id, reason) => {
-  const response = await fetch(`${ADMIN_URL}/projects/${id}/remove`, {
+  return apiFetch(`${ADMIN_PATH}/projects/${id}/remove`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify({ reason }),
   });
-  return handleResponse(response);
 };
 
 /**
  * Restore rejected or removed project listing to Approved.
  */
 export const restoreProject = async (id, reason = '') => {
-  const response = await fetch(`${ADMIN_URL}/projects/${id}/restore`, {
+  return apiFetch(`${ADMIN_PATH}/projects/${id}/restore`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify({ reason }),
   });
-  return handleResponse(response);
 };
 
 /**
@@ -182,38 +134,29 @@ export const restoreProject = async (id, reason = '') => {
  */
 export const getAdminUniversities = async (filters = {}) => {
   const query = buildQueryString(filters);
-  const response = await fetch(`${ADMIN_URL}/universities${query}`, {
+  return apiFetch(`${ADMIN_PATH}/universities${query}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Authorize university verifier account.
  */
 export const authorizeUniversity = async (id, reason = '') => {
-  const response = await fetch(`${ADMIN_URL}/universities/${id}/authorize`, {
+  return apiFetch(`${ADMIN_PATH}/universities/${id}/authorize`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify({ reason }),
   });
-  return handleResponse(response);
 };
 
 /**
  * Revoke authorization for university verifier account.
  */
 export const revokeUniversityAuthorization = async (id, reason = '') => {
-  const response = await fetch(`${ADMIN_URL}/universities/${id}/revoke-authorization`, {
+  return apiFetch(`${ADMIN_PATH}/universities/${id}/revoke-authorization`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify({ reason }),
   });
-  return handleResponse(response);
 };
 
 /**
@@ -221,10 +164,7 @@ export const revokeUniversityAuthorization = async (id, reason = '') => {
  */
 export const getAdminAuditLogs = async (filters = {}) => {
   const query = buildQueryString(filters);
-  const response = await fetch(`${ADMIN_URL}/audit-logs${query}`, {
+  return apiFetch(`${ADMIN_PATH}/audit-logs${query}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };

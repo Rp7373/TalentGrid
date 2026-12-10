@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const { isBcryptHash, hashPassword, comparePassword } = require('../utils/password');
 
 const userSchema = new mongoose.Schema(
   {
@@ -116,20 +116,101 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toObject: {
+      transform: (_doc, ret) => {
+        delete ret.password;
+        delete ret.__v;
+        return ret;
+      },
+    },
   }
 );
 
+const MIN_PASSWORD_LENGTH = 6;
+
+const createPasswordLengthError = () => {
+  const error = new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  error.statusCode = 400;
+  return error;
+};
+
 /**
  * Pre-save hook: Hash password before saving if it has been modified.
+ * Guards against double-hashing if the value is already a valid bcrypt hash.
  */
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) {
     return next();
   }
 
+  if (isBcryptHash(this.password)) {
+    return next();
+  }
+
   try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
+    this.password = await hashPassword(this.password);
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * Pre-update hook: Hash password if modified through query-level updates
+ * (findOneAndUpdate, updateOne, updateMany), preventing plaintext writes.
+ */
+async function hashPasswordInQueryUpdate(next) {
+  const update = this.getUpdate();
+  if (!update || typeof update !== 'object') {
+    return next();
+  }
+
+  try {
+    if (typeof update.password === 'string') {
+      if (!isBcryptHash(update.password)) {
+        if (update.password.length < MIN_PASSWORD_LENGTH) {
+          return next(createPasswordLengthError());
+        }
+        update.password = await hashPassword(update.password);
+      }
+    }
+
+    if (update.$set && typeof update.$set === 'object' && typeof update.$set.password === 'string') {
+      if (!isBcryptHash(update.$set.password)) {
+        if (update.$set.password.length < MIN_PASSWORD_LENGTH) {
+          return next(createPasswordLengthError());
+        }
+        update.$set.password = await hashPassword(update.$set.password);
+      }
+    }
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+userSchema.pre('findOneAndUpdate', hashPasswordInQueryUpdate);
+userSchema.pre('updateOne', hashPasswordInQueryUpdate);
+userSchema.pre('updateMany', hashPasswordInQueryUpdate);
+
+/**
+ * Pre-insertMany hook: Ensure bulk-inserted user documents hash plaintext passwords.
+ */
+userSchema.pre('insertMany', async function (next, docs) {
+  if (!Array.isArray(docs) || docs.length === 0) {
+    return next();
+  }
+
+  try {
+    for (const doc of docs) {
+      if (doc && typeof doc.password === 'string' && !isBcryptHash(doc.password)) {
+        if (doc.password.length < MIN_PASSWORD_LENGTH) {
+          return next(createPasswordLengthError());
+        }
+        doc.password = await hashPassword(doc.password);
+      }
+    }
     next();
   } catch (error) {
     next(error);
@@ -140,8 +221,7 @@ userSchema.pre('save', async function (next) {
  * Compare entered password with hashed password.
  */
 userSchema.methods.matchPassword = async function (enteredPassword) {
-  if (!this.password) return false;
-  return await bcrypt.compare(enteredPassword, this.password);
+  return comparePassword(enteredPassword, this.password);
 };
 
 /**

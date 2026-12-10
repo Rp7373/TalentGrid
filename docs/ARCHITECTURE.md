@@ -65,13 +65,20 @@ TalentGrid is architected as a **modular monolithic MERN stack application** wit
 2. Backend queries user with `.select('+password')`.
 3. `user.matchPassword(enteredPassword)` executes `bcrypt.compare`.
 4. If invalid, server returns `401 Unauthorized` (`"Invalid email address or password"`).
-5. If valid, server generates signed JWT token embedding `{ id, email, role }`.
-6. Server issues `Set-Cookie: token=...; HttpOnly; SameSite=Lax`.
+5. If valid and account is `active`, server generates a `familyId`, signs a 15-minute access JWT (`JWT_ACCESS_SECRET` / `JWT_SECRET`) and a 7-day refresh JWT (`JWT_REFRESH_SECRET`), and persists the SHA-256 hash of the refresh token in MongoDB (`RefreshToken`).
+6. Server sets both HttpOnly cookies (`token` on `/` with 15m expiry, and `refreshToken` on `/api/auth` with 7d expiry; `Secure` in production and configurable `SameSite` supporting `None` for cross-site Vercel/Render deployments).
 7. Frontend `AuthContext` receives user details, updates state, and redirects user to their role-specific dashboard:
    - `student` → `/student/dashboard`
    - `business` → `/business/dashboard`
    - `university` → `/university/dashboard`
    - `admin` → `/admin/dashboard`
+
+### Refresh Token Rotation & Reuse Detection Flow
+1. Client sends `POST /api/auth/refresh` with the HttpOnly `refreshToken` cookie.
+2. Backend verifies the refresh JWT signature and expiration (`JWT_REFRESH_SECRET`), computes its SHA-256 hash, and atomically claims the active database record via `RefreshToken.findOneAndUpdate({ tokenHash, revokedAt: null, expiresAt: { $gt: now } })`.
+3. If the token was already revoked, reuse is detected: all active tokens in that `familyId` are revoked immediately, cookies are cleared, and `401 Unauthorized` is returned.
+4. If valid and user remains `active`, a new access + refresh token pair is minted in the same `familyId`, the new SHA-256 hash is persisted with `replacedByTokenHash` linked on the prior record, and updated HttpOnly cookies are set.
+5. On explicit `POST /api/auth/logout` or admin user suspension (`PATCH /api/admin/users/:id/suspend`), active refresh tokens are revoked in MongoDB and cookies are cleared.
 
 ### Session Persistence Flow
 1. When user reloads the application, `AuthProvider` calls `GET /api/auth/me`.

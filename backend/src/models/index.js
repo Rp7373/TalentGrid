@@ -8,6 +8,7 @@ const Task = require('./Task');
 const Deliverable = require('./Deliverable');
 const Notification = require('./Notification');
 const AuditLog = require('./AuditLog');
+const RefreshToken = require('./RefreshToken');
 
 module.exports = {
   User,
@@ -20,4 +21,5 @@ module.exports = {
   Deliverable,
   Notification,
   AuditLog,
+  RefreshToken,
 };

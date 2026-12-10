@@ -4,6 +4,8 @@ const dotenv = require('dotenv');
 const mongoose = require('mongoose');
 
 dotenv.config({ path: path.join(__dirname, '../.env') });
+// Run integration suite in test mode so repeated test fixtures do not exhaust production rate limits
+process.env.NODE_ENV = 'test';
 
 const { connectDB } = require('../src/config/db');
 const app = require('../src/app');

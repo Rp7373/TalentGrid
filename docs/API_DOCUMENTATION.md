@@ -157,7 +157,7 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
 ### 2.4 User Login
 - **Endpoint:** `POST /api/auth/login`
 - **Access:** Public
-- **Description:** Authenticates user credentials, generates signed JWT, and sets HttpOnly cookie.
+- **Description:** Authenticates user credentials, generates a 15-minute access JWT and a 7-day rotating refresh JWT (stored hashed in MongoDB), and sets both as HttpOnly cookies.
 - **Request Body:**
 ```json
 {
@@ -180,9 +180,35 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
 ```
-- **Header Set:** `Set-Cookie: token=<jwt>; Path=/; HttpOnly; SameSite=Lax`
+- **Headers Set:**
+  - `Set-Cookie: token=<access_jwt>; Path=/; Max-Age=900; HttpOnly; SameSite=Lax`
+  - `Set-Cookie: refreshToken=<refresh_jwt>; Path=/api/auth; Max-Age=604800; HttpOnly; SameSite=Lax`
 
-### 2.5 Current Authenticated User (Session Verification)
+### 2.5 Refresh Access Token (Token Rotation)
+- **Endpoint:** `POST /api/auth/refresh`
+- **Access:** Public (requires valid `refreshToken` HttpOnly cookie)
+- **Description:** Validates the refresh JWT signature and SHA-256 hash against MongoDB, atomically revokes the presented refresh token, verifies the user remains `active`, and issues a rotated access + refresh token pair within the same `familyId`. If a previously revoked refresh token is presented (reuse detected), the entire token family is revoked and cookies are cleared.
+- **Headers:** `Cookie: refreshToken=<refresh_jwt>`
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "message": "Token refreshed successfully.",
+  "user": {
+    "_id": "673cf2b4...",
+    "name": "Ananya Patel",
+    "email": "ananya@lpu.in",
+    "role": "student",
+    "status": "active"
+  },
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+- **Error Responses:**
+  - `401 Unauthorized`: Missing, expired, tampered, unknown, or reused refresh token.
+  - `403 Forbidden`: Associated account is suspended or inactive (all active tokens revoked).
+
+### 2.6 Current Authenticated User (Session Verification)
 - **Endpoint:** `GET /api/auth/me`
 - **Access:** Protected (Any authenticated user)
 - **Description:** Retrieves the authenticated user profile for session hydration.
@@ -213,10 +239,10 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
 }
 ```
 
-### 2.6 User Logout
+### 2.7 User Logout
 - **Endpoint:** `POST /api/auth/logout`
 - **Access:** Public / Protected
-- **Description:** Clears the HttpOnly JWT session cookie.
+- **Description:** Revokes the active refresh token in MongoDB (if present) and clears both `token` (`/`) and `refreshToken` (`/api/auth`) HttpOnly cookies using matching cookie flags.
 - **Response (200 OK):**
 ```json
 {
@@ -224,7 +250,9 @@ This document describes the REST API endpoints implemented for the **TalentGrid*
   "message": "Logged out successfully."
 }
 ```
-- **Header Set:** `Set-Cookie: token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly`
+- **Headers Set:**
+  - `Set-Cookie: token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly`
+  - `Set-Cookie: refreshToken=; Path=/api/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly`
 
 ---
 

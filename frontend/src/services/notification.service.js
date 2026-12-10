@@ -1,18 +1,6 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
-const NOTIFICATIONS_URL = `${API_BASE_URL}/notifications`;
+import { apiFetch } from './httpClient';
 
-const handleResponse = async (response) => {
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const error = new Error(data.message || `Request failed with status ${response.status}`);
-    error.status = response.status;
-    error.errors = data.errors || [];
-    throw error;
-  }
-
-  return data;
-};
+const NOTIFICATIONS_PATH = '/notifications';
 
 const buildQueryString = (params = {}) => {
   const searchParams = new URLSearchParams();
@@ -30,46 +18,34 @@ const buildQueryString = (params = {}) => {
  */
 export const getNotifications = async (filters = {}) => {
   const query = buildQueryString(filters);
-  const response = await fetch(`${NOTIFICATIONS_URL}${query}`, {
+  return apiFetch(`${NOTIFICATIONS_PATH}${query}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Get unread notifications count
  */
 export const getUnreadNotificationCount = async () => {
-  const response = await fetch(`${NOTIFICATIONS_URL}/unread-count`, {
+  return apiFetch(`${NOTIFICATIONS_PATH}/unread-count`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Mark a single notification as read
  */
 export const markNotificationAsRead = async (id) => {
-  const response = await fetch(`${NOTIFICATIONS_URL}/${id}/read`, {
+  return apiFetch(`${NOTIFICATIONS_PATH}/${id}/read`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };
 
 /**
  * Mark all notifications as read
  */
 export const markAllNotificationsAsRead = async () => {
-  const response = await fetch(`${NOTIFICATIONS_URL}/read-all`, {
+  return apiFetch(`${NOTIFICATIONS_PATH}/read-all`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
   });
-  return handleResponse(response);
 };

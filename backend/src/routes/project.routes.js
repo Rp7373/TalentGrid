@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const jwt = require('jsonwebtoken');
 
 const authenticate = require('../middleware/auth.middleware');
 const authorizeRoles = require('../middleware/role.middleware');
 const { User } = require('../models');
+const { ACCESS_COOKIE_NAME, verifyAccessToken } = require('../utils/jwt');
 
 const {
   createProject,
@@ -32,8 +32,8 @@ const {
  */
 const optionalAuthenticate = async (req, res, next) => {
   let token = null;
-  if (req.cookies && req.cookies.token) {
-    token = req.cookies.token;
+  if (req.cookies && req.cookies[ACCESS_COOKIE_NAME]) {
+    token = req.cookies[ACCESS_COOKIE_NAME];
   } else if (
     req.headers.authorization &&
     req.headers.authorization.startsWith('Bearer ')
@@ -46,9 +46,7 @@ const optionalAuthenticate = async (req, res, next) => {
   }
 
   try {
-    const secret =
-      process.env.JWT_SECRET || 'talentgrid_dev_jwt_secret_key_change_in_production';
-    const decoded = jwt.verify(token, secret);
+    const decoded = verifyAccessToken(token);
     const user = await User.findById(decoded.id);
     if (user && user.status === 'active') {
       req.user = user;
