@@ -439,6 +439,51 @@ const getMe = async (req, res) => {
 };
 
 /**
+ * Update the authenticated user's password after verifying their current password.
+ * Route: PATCH /api/auth/change-password
+ * Access: Protected
+ */
+const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    const user = await User.findById(req.user._id).select('+password');
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User account not found.',
+      });
+    }
+
+    const isCurrentMatch = await user.matchPassword(currentPassword);
+    if (!isCurrentMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Current password is incorrect.',
+      });
+    }
+
+    if (newPassword === currentPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be different from your current password.',
+      });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Password updated successfully.',
+      user: user.toJSON(),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Sign out, revoke the active refresh token in MongoDB, and clear authentication cookies.
  * Route: POST /api/auth/logout
  * Access: Public / Protected
@@ -476,5 +521,6 @@ module.exports = {
   login,
   refresh,
   getMe,
+  changePassword,
   logout,
 };

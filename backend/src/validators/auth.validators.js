@@ -31,6 +31,7 @@ const validateStudentRegister = [
     .normalizeEmail(),
   body('password')
     .notEmpty().withMessage('Password is required')
+    .isString().withMessage('Password must be a string')
     .isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
   body('university')
     .optional()
@@ -59,6 +60,7 @@ const validateBusinessRegister = [
     .trim(),
   body('password')
     .notEmpty().withMessage('Password is required')
+    .isString().withMessage('Password must be a string')
     .isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
   handleValidationErrors,
 ];
@@ -80,6 +82,7 @@ const validateUniversityRegister = [
     .normalizeEmail(),
   body('password')
     .notEmpty().withMessage('Password is required')
+    .isString().withMessage('Password must be a string')
     .isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
   handleValidationErrors,
 ];
@@ -91,7 +94,19 @@ const validateLogin = [
     .isEmail().withMessage('Please provide a valid email address')
     .normalizeEmail(),
   body('password')
-    .notEmpty().withMessage('Password is required'),
+    .notEmpty().withMessage('Password is required')
+    .isString().withMessage('Password must be a string'),
+  handleValidationErrors,
+];
+
+const validateChangePassword = [
+  body('currentPassword')
+    .notEmpty().withMessage('Current password is required')
+    .isString().withMessage('Current password must be a string'),
+  body('newPassword')
+    .notEmpty().withMessage('New password is required')
+    .isString().withMessage('New password must be a string')
+    .isLength({ min: 6 }).withMessage('New password must be at least 6 characters long'),
   handleValidationErrors,
 ];
 
@@ -100,4 +115,5 @@ module.exports = {
   validateBusinessRegister,
   validateUniversityRegister,
   validateLogin,
+  validateChangePassword,
 };

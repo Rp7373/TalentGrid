@@ -11,6 +11,7 @@
     "test:auth": "node tests/auth_integration.cjs",
     "test:refresh": "node tests/refresh_token_integration.cjs",
     "test:rate-limit": "node tests/rate_limit_integration.cjs",
+    "test:bcrypt": "node tests/bcrypt_integration.cjs",
     "test:security": "node tests/security_verification.cjs",
     "test:marketplace": "node tests/marketplace_integration.cjs",
     "test:application": "node tests/application_integration.cjs",
