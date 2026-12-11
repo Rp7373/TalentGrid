@@ -1,4 +1,10 @@
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const configuredApiBaseUrl = import.meta.env?.VITE_API_BASE_URL?.trim();
+const API_BASE_URL = (
+  configuredApiBaseUrl ||
+  (import.meta.env?.PROD
+    ? 'https://talentgrid-backend.onrender.com/api'
+    : 'http://localhost:5000/api')
+).replace(/\/+$/, '');
 const REFRESH_ENDPOINT = '/auth/refresh';
 
 const NON_REFRESHABLE_EXACT_PATHS = new Set([
