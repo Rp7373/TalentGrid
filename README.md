@@ -553,6 +553,17 @@ TalentGrid is structured for flexible production deployment as either decoupled 
 2. The built assets in `frontend/dist` are automatically served statically by Express in [backend/src/app.js](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/src/app.js) when `NODE_ENV=production`.
 3. Non-API routes automatically fall back to `frontend/dist/index.html`.
 
+### Option C: Docker Compose (Containerized Local Stack)
+TalentGrid provides multi-container Docker support via [docker-compose.yml](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/docker-compose.yml), [backend/Dockerfile](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/backend/Dockerfile), and [frontend/Dockerfile](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/frontend/Dockerfile).
+
+1. Copy `.env.example` to `.env` in the repository root and configure `MONGODB_URI`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`.
+2. Build and start the stack:
+   ```bash
+   docker compose up --build
+   ```
+3. Access the frontend at `http://localhost:3000` and backend health check at `http://localhost:5000/api/health`.
+4. See [DOCKER.md](file:///c:/Users/rites/OneDrive/Desktop/TalentGrid/DOCKER.md) for full Docker usage, log inspection, and troubleshooting commands.
+
 ---
 
 ## 16. Comprehensive Documentation
